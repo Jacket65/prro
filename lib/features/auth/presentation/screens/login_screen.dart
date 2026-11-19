@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             : () {
                                 context.read<AuthBloc>().add(
                                   const AuthLoginRequested(
-                                    username: 'cashier1',
+                                    username: 'cashier',
                                     password: 'cashier123',
                                   ),
                                 );
