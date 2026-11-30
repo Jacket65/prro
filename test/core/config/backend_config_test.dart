@@ -32,6 +32,26 @@ void main() {
         );
       }
     });
+
+    test('allowMock opt-in permits a release mock build', () {
+      expect(
+        BackendConfig.isReleaseSafe(
+          type: 'mock',
+          isRelease: true,
+          allowMock: true,
+        ),
+        isTrue,
+      );
+      // The opt-in must not weaken the real path or the default.
+      expect(
+        BackendConfig.isReleaseSafe(
+          type: 'real',
+          isRelease: true,
+          allowMock: true,
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('BackendConfig.backendType', () {

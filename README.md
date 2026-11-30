@@ -28,21 +28,28 @@ at the dead default `.test` host.
 flutter build apk --release --target-platform=android-arm64 --dart-define=BACKEND_TYPE=real --dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1
 ```
 
-### Mock APK (optional, local/distribution)
+### Mock APK (local / distribution)
+
+Mock builds default to **debug**: `BackendConfig.assertBackendTypeConfigured()`
+rejects the mock backend in release unless you opt in. For a release-optimized
+mock/demo build, add `--dart-define=ALLOW_MOCK_RELEASE=true` (the mock backend
+never calls the real API, so no `API_BASE_URL` is required):
 
 ```bash
-flutter build apk --release --target-platform=android-arm64 --dart-define=BACKEND_TYPE=mock
+# debug (default)
+flutter build apk --debug --target-platform=android-arm64 --dart-define=BACKEND_TYPE=mock
+
+# release-optimized mock build
+flutter build apk --release --target-platform=android-arm64 --dart-define=BACKEND_TYPE=mock --dart-define=ALLOW_MOCK_RELEASE=true
 ```
 
-## Running the App
-
-### Mock environment (default, local development)
+Run the mock backend locally (the default when no `BACKEND_TYPE` is set):
 
 ```bash
 flutter run --dart-define=BACKEND_TYPE=mock
 ```
 
-This is the default if no `BACKEND_TYPE` is provided.
+## Running the App
 
 ### Production environment
 
@@ -55,17 +62,18 @@ release builds throw at startup unless `API_BASE_URL` is provided.
 
 ## CI / CD
 
-GitHub Actions (`.github/workflows/flutter_ci.yml`) builds **only the production (real) APK**:
+GitHub Actions (`.github/workflows/flutter_ci.yml`) builds **both** the
+production (real) and mock APKs:
 
 - Triggered on every push and pull request
 - Sets up Java 17 and Flutter `3.47.5`
 - Runs `flutter pub get`, `dart run build_runner build`, `./tool/check_boundaries.sh`,
   `flutter analyze`, and `flutter test`
 - Builds a release ARM64 APK with `--dart-define=BACKEND_TYPE=real` and
-  `--dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1`
-- Uploads the artifact as `app-prod-release`
-
-The mock build is intentionally not part of CI; it is available locally via the command above.
+  `--dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1` → artifact
+  `prro`
+- Builds a **debug** ARM64 APK with `--dart-define=BACKEND_TYPE=mock` →
+  artifact `prod-dbg` (debug, because release mock is blocked at startup)
 
 ## Project Structure
 

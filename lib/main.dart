@@ -18,7 +18,12 @@ import 'package:talker_bloc_logger/talker_bloc_logger.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  Env.assertBaseUrlConfigured();
+  // The mock backend never calls the real API, so a release mock build
+  // does not need an API_BASE_URL. Only the real backend must fail fast on
+  // a missing URL.
+  if (!BackendConfig.useMock) {
+    Env.assertBaseUrlConfigured();
+  }
   BackendConfig.assertBackendTypeConfigured();
 
   await configureDependencies(useMock: BackendConfig.useMock);

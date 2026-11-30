@@ -51,5 +51,20 @@ jobs:
       - name: Upload PROD APK
         uses: actions/upload-artifact@v6
         with:
-          name: app-prod-release
-          path: build/app/outputs/flutter-apk/*.apk
+          name: prro
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      # Debug (not release) on purpose: BackendConfig.assertBackendTypeConfigured()
+      # throws in kReleaseMode unless BACKEND_TYPE=real, so a release mock APK
+      # would fail fast at startup. A debug mock build still proves the mock
+      # bindings compile and assemble.
+      - name: Build MOCK APK (debug, mock backend)
+        run: >
+          flutter build apk --debug --target-platform=android-arm64
+          --dart-define=BACKEND_TYPE=mock
+
+      - name: Upload MOCK APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: prod-dbg
+          path: build/app/outputs/flutter-apk/app-debug.apk
