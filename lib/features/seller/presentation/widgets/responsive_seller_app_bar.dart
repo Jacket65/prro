@@ -18,11 +18,16 @@ class ResponsiveSellerAppBar extends StatefulWidget
     required this.onCloseShift,
     required this.theme,
     this.shiftMenuBuilder,
+    this.onOpenAdmin,
     super.key,
   });
 
   final VoidCallback onLogout;
   final VoidCallback onCloseShift;
+
+  /// Switches to the admin panel; `null` hides the button (a cashier has no
+  /// panel to go to).
+  final VoidCallback? onOpenAdmin;
   final ThemeData theme;
   final Widget Function(BuildContext context, {required bool isNarrow})?
   shiftMenuBuilder;
@@ -102,6 +107,19 @@ class _ResponsiveSellerAppBarState extends State<ResponsiveSellerAppBar> {
           ],
         ),
         const Spacer(),
+        if (widget.onOpenAdmin != null)
+          TextButton.icon(
+            onPressed: widget.onOpenAdmin,
+            icon: const Icon(
+              Icons.space_dashboard_outlined,
+              color: Colors.white,
+              size: 18,
+            ),
+            label: Text(
+              _isNarrow ? '' : 'Адмінка',
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+            ),
+          ),
         IconButton(
           onPressed: _enterSearch,
           icon: const Icon(Icons.search, color: Colors.white),

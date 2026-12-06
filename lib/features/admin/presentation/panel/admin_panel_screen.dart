@@ -1,0 +1,509 @@
+import 'dart:async';
+
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:prro/core/data/outlet_scope.dart';
+import 'package:prro/core/di/di.dart';
+import 'package:prro/core/domain/repositories/order_history_repository_i.dart';
+import 'package:prro/core/router/app_router.gr.dart';
+import 'package:prro/features/admin/data/panel/admin_panel_api.dart';
+import 'package:prro/features/admin/data/panel/panel_models.dart';
+import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
+import 'package:prro/features/admin/presentation/panel/sections/catalog_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/options_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/outlets_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/overview_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/shifts_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/staff_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/stock_section.dart';
+import 'package:prro/features/admin/presentation/panel/widgets/panel_widgets.dart';
+import 'package:prro/features/auth/domain/entities/auth_user.dart';
+import 'package:prro/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
+import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
+
+enum PanelSection {
+  overview('Огляд', Icons.space_dashboard_outlined),
+  outlets('Точки', Icons.storefront_outlined),
+  staff('Персонал', Icons.badge_outlined),
+  catalog('Каталог', Icons.local_cafe_outlined),
+  stock('Склад', Icons.inventory_2_outlined),
+  options('Опції', Icons.tune),
+  shifts('Зміни і чеки', Icons.receipt_long_outlined);
+
+  const PanelSection(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// The admin panel: a sidebar with the sections, a header with the outlet
+/// picker and the switch to the till, and the selected section's content.
+@RoutePage(name: 'AdminRoute')
+class AdminPanelScreen extends StatelessWidget {
+  const AdminPanelScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider(create: (_) => getIt<AdminPanelApi>()),
+        RepositoryProvider(create: (_) => getIt<OrderHistoryRepositoryI>()),
+        RepositoryProvider(create: (_) => getIt<OutletSession>()),
+      ],
+      child: Theme(
+        data: panelTheme(Theme.of(context)),
+        child: const _AdminPanel(),
+      ),
+    );
+  }
+}
+
+class _AdminPanel extends StatefulWidget {
+  const _AdminPanel();
+
+  @override
+  State<_AdminPanel> createState() => _AdminPanelState();
+}
+
+class _AdminPanelState extends State<_AdminPanel> {
+  PanelSection _section = PanelSection.overview;
+  List<Outlet> _outlets = const [];
+  Outlet? _outlet;
+  Object? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadOutlets());
+  }
+
+  /// Reloads the outlet list and keeps the current pick when it still exists.
+  /// The first pick is the session's outlet, the one the till would use.
+  Future<void> _loadOutlets() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final outlets = await context.read<AdminPanelApi>().outlets();
+      if (!mounted) return;
+      final wanted = _outlet?.id ?? context.read<OutletSession>().idOrNull();
+      setState(() {
+        _outlets = outlets;
+        _outlet =
+            outlets.where((o) => o.id == wanted).firstOrNull ??
+            outlets.firstOrNull;
+        _loading = false;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  /// Opens the till on the outlet picked here.
+  Future<void> _openTill() async {
+    final outlet = _outlet;
+    if (outlet != null) await context.read<OutletSession>().set(outlet.id);
+    if (!mounted) return;
+    await context.router.replace(const SellerRoute());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = switch (context.watch<AuthBloc>().state) {
+      AuthAuthenticated(:final user) => user,
+      _ => null,
+    };
+    final isAdmin = user?.role == UserRole.admin;
+    return Scaffold(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 1100;
+          return Row(
+            children: [
+              _Sidebar(
+                compact: compact,
+                selected: _section,
+                user: user,
+                onSelect: (section) => setState(() => _section = section),
+                onLogout: () =>
+                    context.read<AuthBloc>().add(const AuthLogoutRequested()),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    _Header(
+                      section: _section,
+                      outlets: _outlets,
+                      outlet: _outlet,
+                      onOutlet: (outlet) => setState(() => _outlet = outlet),
+                      onOpenTill: _openTill,
+                    ),
+                    Expanded(child: _content(isAdmin: isAdmin)),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _content({required bool isAdmin}) {
+    if (_loading && _outlets.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ErrorState(error: _error!, onRetry: _loadOutlets);
+    }
+    final outlet = _outlet;
+    if (_section == PanelSection.outlets) {
+      return OutletsSection(
+        outlets: _outlets,
+        selected: outlet,
+        isAdmin: isAdmin,
+        onSelect: (o) => setState(() => _outlet = o),
+        onChanged: _loadOutlets,
+      );
+    }
+    if (outlet == null) {
+      return EmptyState(
+        icon: Icons.storefront_outlined,
+        text: 'Немає жодної точки. Створіть її у розділі «Точки».',
+        action: FilledButton(
+          onPressed: () => setState(() => _section = PanelSection.outlets),
+          child: const Text('До точок'),
+        ),
+      );
+    }
+    // A new key per outlet drops the section's state, so it reloads.
+    final key = ValueKey('${_section.name}-${outlet.id}');
+    return switch (_section) {
+      PanelSection.overview => OverviewSection(
+        key: key,
+        outlet: outlet,
+        onOpen: (section) => setState(() => _section = section),
+      ),
+      PanelSection.staff => StaffSection(
+        key: key,
+        outlet: outlet,
+        isAdmin: isAdmin,
+      ),
+      PanelSection.catalog => CatalogSection(key: key, outlet: outlet),
+      PanelSection.stock => StockSection(key: key, outlet: outlet),
+      PanelSection.options => OptionsSection(key: key, outlet: outlet),
+      PanelSection.shifts => ShiftsSection(key: key, outlet: outlet),
+      PanelSection.outlets => const SizedBox.shrink(),
+    };
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.compact,
+    required this.selected,
+    required this.user,
+    required this.onSelect,
+    required this.onLogout,
+  });
+
+  final bool compact;
+  final PanelSection selected;
+  final AuthUser? user;
+  final ValueChanged<PanelSection> onSelect;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: compact ? 76 : 248,
+      color: PanelColors.sidebar,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(compact ? 0 : 20, 24, 0, 28),
+              child: Row(
+                mainAxisAlignment: compact
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: PanelColors.accent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.coffee, color: Colors.white),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Coffee Beans',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: PanelColors.sidebarText,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            'Адмін-панель',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: PanelColors.sidebarMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            for (final section in PanelSection.values)
+              _NavItem(
+                section: section,
+                compact: compact,
+                selected: section == selected,
+                onTap: () => onSelect(section),
+              ),
+            const Spacer(),
+            const Divider(color: Color(0x22FFFFFF)),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: compact
+                  ? IconButton(
+                      tooltip: 'Вийти',
+                      onPressed: onLogout,
+                      icon: const Icon(
+                        Icons.logout,
+                        color: PanelColors.sidebarMuted,
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        InitialsAvatar(user?.username ?? '', size: 36),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user?.username ?? '—',
+                                style: const TextStyle(
+                                  color: PanelColors.sidebarText,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                StaffRole.parse(user?.role.name).label,
+                                style: const TextStyle(
+                                  color: PanelColors.sidebarMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Вийти',
+                          onPressed: onLogout,
+                          icon: const Icon(
+                            Icons.logout,
+                            color: PanelColors.sidebarMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.section,
+    required this.compact,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PanelSection section;
+  final bool compact;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? Colors.white : PanelColors.sidebarMuted;
+    final item = Material(
+      color: selected
+          ? PanelColors.accent.withValues(alpha: 0.22)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 0 : 14,
+            vertical: 12,
+          ),
+          child: Row(
+            mainAxisAlignment: compact
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: [
+              Icon(
+                section.icon,
+                size: 21,
+                color: selected ? PanelColors.accent : color,
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    section.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: compact ? Tooltip(message: section.label, child: item) : item,
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.section,
+    required this.outlets,
+    required this.outlet,
+    required this.onOutlet,
+    required this.onOpenTill,
+  });
+
+  final PanelSection section;
+  final List<Outlet> outlets;
+  final Outlet? outlet;
+  final ValueChanged<Outlet> onOutlet;
+  final VoidCallback onOpenTill;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 76,
+      padding: EdgeInsets.symmetric(horizontal: sectionPaddingOf(context).left),
+      decoration: const BoxDecoration(
+        color: PanelColors.card,
+        border: Border(bottom: BorderSide(color: PanelColors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              section.label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: PanelColors.text,
+              ),
+            ),
+          ),
+          PopupMenuButton<Outlet>(
+            tooltip: 'Обрати точку',
+            enabled: outlets.isNotEmpty,
+            onSelected: onOutlet,
+            itemBuilder: (_) => [
+              for (final o in outlets)
+                PopupMenuItem(
+                  value: o,
+                  child: Row(
+                    children: [
+                      Icon(
+                        o.id == outlet?.id
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        size: 18,
+                        color: PanelColors.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(o.name),
+                    ],
+                  ),
+                ),
+            ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: PanelColors.border),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.storefront_outlined,
+                    size: 18,
+                    color: PanelColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(
+                      outlet?.name ?? 'Немає точок',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.expand_more, color: PanelColors.muted),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: onOpenTill,
+            icon: const Icon(Icons.point_of_sale, size: 18),
+            label: Text(
+              MediaQuery.sizeOf(context).width < 1100
+                  ? 'Каса'
+                  : 'Відкрити касу',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

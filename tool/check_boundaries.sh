@@ -147,10 +147,12 @@ while read -r file; do
             [ -n "$other" ] || continue
             [ "$own" = "$other" ] && continue
             case "$target" in
-              # The two documented seller edges: the cashier name / logout
-              # trigger come from auth, and seller_screen hosts the shift flow.
+              # The documented edges: the user name, role and logout trigger
+              # come from auth (for the seller and the admin panel), and
+              # seller_screen hosts the shift flow.
               package:prro/features/auth/presentation/bloc/*)
-                [ "$own" = seller ] || report "$file" "R3" "$target"
+                [ "$own" = seller ] || [ "$own" = admin ] ||
+                  report "$file" "R3" "$target"
                 ;;
               package:prro/features/shift/presentation/cubit/*|package:prro/features/shift/presentation/widgets/*)
                 [ "$own" = seller ] || report "$file" "R3" "$target"

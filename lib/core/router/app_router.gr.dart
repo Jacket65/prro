@@ -12,7 +12,7 @@
 
 import 'package:auto_route/auto_route.dart' as _i17;
 import 'package:material_ui/material_ui.dart' as _i18;
-import 'package:prro/features/admin/presentation/screens/admin_shell.dart'
+import 'package:prro/features/admin/presentation/panel/admin_panel_screen.dart'
     as _i1;
 import 'package:prro/features/admin/presentation/screens/items/category_detail_screen.dart'
     as _i2;
@@ -46,7 +46,7 @@ import 'package:prro/features/seller/presentation/screens/seller_screen.dart'
     as _i12;
 
 /// generated route for
-/// [_i1.AdminShell]
+/// [_i1.AdminPanelScreen]
 class AdminRoute extends _i17.PageRouteInfo<void> {
   const AdminRoute({List<_i17.PageRouteInfo>? children})
     : super(AdminRoute.name, initialChildren: children);
@@ -56,7 +56,7 @@ class AdminRoute extends _i17.PageRouteInfo<void> {
   static _i17.PageInfo page = _i17.PageInfo(
     name,
     builder: (data) {
-      return const _i1.AdminShell();
+      return const _i1.AdminPanelScreen();
     },
   );
 }

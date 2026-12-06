@@ -13,16 +13,9 @@ class AppRouter extends RootStackRouter {
   List<AutoRoute> get routes => [
     AutoRoute(page: LoginRoute.page, initial: true),
     AutoRoute(page: SellerRoute.page, guards: [adminGuard]),
-    AutoRoute(
-      page: AdminRoute.page,
-      guards: [adminGuard],
-      children: [
-        AutoRoute(page: AdminOutletsTabRoute.page, initial: true),
-        AutoRoute(page: AdminTellersTabRoute.page),
-        AutoRoute(page: AdminItemsTabRoute.page),
-        AutoRoute(page: AdminOrdersTabRoute.page),
-      ],
-    ),
+    // The admin panel (`AdminPanelScreen`) switches its sections itself, so the
+    // route has no tab children.
+    AutoRoute(page: AdminRoute.page, guards: [adminGuard]),
     AutoRoute(page: AdminCategoryDetailRoute.page, guards: [adminGuard]),
     AutoRoute(page: AdminProductDetailRoute.page, guards: [adminGuard]),
     AutoRoute(page: AdminVariantDetailRoute.page, guards: [adminGuard]),

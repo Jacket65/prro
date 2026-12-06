@@ -5,8 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/di/di.dart';
 import 'package:prro/core/router/app_router.gr.dart';
+import 'package:prro/features/auth/domain/entities/auth_user.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
+import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
 import 'package:prro/features/seller/domain/repositories/balance_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/items_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
@@ -120,6 +122,11 @@ class _SellerScreenState extends State<SellerScreen> {
                   appBar: ResponsiveSellerAppBar(
                     onLogout: () => _logout(context),
                     onCloseShift: () => _closeShift(context),
+                    onOpenAdmin: _canOpenAdmin(context)
+                        ? () => unawaited(
+                            context.router.replace(const AdminRoute()),
+                          )
+                        : null,
                     theme: theme,
                     shiftMenuBuilder: (context, {required isNarrow}) =>
                         BlocBuilder<ShiftCubit, ShiftState>(
@@ -162,6 +169,13 @@ class _SellerScreenState extends State<SellerScreen> {
       ),
     );
   }
+
+  /// Admins and managers also run the panel, so the till offers the way back.
+  bool _canOpenAdmin(BuildContext context) =>
+      switch (context.read<AuthBloc>().state) {
+        AuthAuthenticated(:final user) => user.role != UserRole.cashier,
+        _ => false,
+      };
 
   Future<void> _logout(BuildContext context) async {
     final confirmed = await LogoutConfirmationDialog.show(context);

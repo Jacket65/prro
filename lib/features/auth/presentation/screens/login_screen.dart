@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/core/config/backend_config.dart';
 import 'package:prro/core/router/app_router.gr.dart';
 import 'package:prro/features/auth/domain/entities/auth_user.dart';
 import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart';
@@ -88,29 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _clearTextFields();
                               }
                             },
-                      child: const Text('Я продавець'),
-                    ),
-                    const SizedBox(height: 18),
-                    ElevatedButton(
-                      onPressed: isLoading
-                          ? null
-                          : () {
-                              final bloc = context.read<AuthBloc>();
-                              final isAuthenticated =
-                                  bloc.state is AuthAuthenticated;
-                              if (isAuthenticated) {
-                                bloc.add(const AuthAdminLoginRequested());
-                              } else if (_formKey.currentState!.validate()) {
-                                bloc.add(
-                                  AuthAdminLoginRequested(
-                                    username: _usernameController.text,
-                                    password: _passwordController.text,
-                                  ),
-                                );
-                                _clearTextFields();
-                              }
-                            },
-                      child: const Text('Я адміністратор'),
+                      child: const Text('Увійти'),
                     ),
                     const SizedBox(height: 18),
                     if (kDebugMode) ...[
@@ -120,8 +99,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () {
                                 context.read<AuthBloc>().add(
-                                  const AuthLoginRequested(
-                                    username: 'cashier',
+                                  AuthLoginRequested(
+                                    // The mock backend's demo user is
+                                    // `cashier`; the seeded real one is
+                                    // `cashier1`.
+                                    username: BackendConfig.useMock
+                                        ? 'cashier'
+                                        : 'cashier1',
                                     password: 'cashier123',
                                   ),
                                 );
@@ -136,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () {
                                 context.read<AuthBloc>().add(
-                                  const AuthAdminLoginRequested(
+                                  const AuthLoginRequested(
                                     username: 'admin',
                                     password: 'admin123',
                                   ),

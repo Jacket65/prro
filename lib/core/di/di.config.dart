@@ -33,6 +33,7 @@ import 'package:prro/features/admin/data/mock/admin_outlet_repository_mock.dart'
     as _i412;
 import 'package:prro/features/admin/data/mock/admin_user_repository_mock.dart'
     as _i877;
+import 'package:prro/features/admin/data/panel/admin_panel_api.dart' as _i195;
 import 'package:prro/features/admin/data/repositories/admin_catalog_repository_impl.dart'
     as _i744;
 import 'package:prro/features/admin/data/repositories/admin_outlet_repository_impl.dart'
@@ -281,6 +282,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i249.TerminalPaymentServiceI>(),
         gh<_i876.OrdersRepositoryI>(),
       ),
+    );
+    gh.singleton<_i195.AdminPanelApi>(
+      () => _i195.AdminPanelApi(gh<_i787.ApiClientI>()),
     );
     gh.factory<_i367.PayOrderUseCase>(
       () => _i367.PayOrderUseCase(

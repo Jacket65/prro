@@ -1,0 +1,377 @@
+import 'package:decimal/decimal.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
+
+String formatMoney(Decimal value) => '${value.toStringAsFixed(2)} ₴';
+
+/// Below this content width (a tablet in portrait) the multi-column sections
+/// show one column at a time, and the outer padding shrinks.
+const double kSplitWidth = 900;
+
+EdgeInsets sectionPadding(double width) =>
+    EdgeInsets.all(width < kSplitWidth ? 16 : 28);
+
+/// [sectionPadding] for a section that has no [LayoutBuilder] of its own:
+/// the content width is the window minus the sidebar (a 76 px rail below
+/// 1100 px, 248 px above).
+EdgeInsets sectionPaddingOf(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return sectionPadding(width - (width < 1100 ? 76 : 248));
+}
+
+/// Parses a user-typed decimal, accepting a comma as the separator.
+Decimal? parseInput(String text) =>
+    Decimal.tryParse(text.trim().replaceAll(',', '.'));
+
+/// A white rounded surface with a hairline border: every block of the panel
+/// sits on one.
+class PanelCard extends StatelessWidget {
+  const PanelCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    super.key,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: PanelColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PanelColors.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The title row of a card or a column: a heading, an optional hint below it
+/// and the actions on the right.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    this.onBack,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  /// Shows a back arrow before the title (single-column mode).
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        if (onBack != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              tooltip: 'Назад',
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back),
+            ),
+          ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: PanelColors.text,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: PanelColors.muted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        ...actions,
+      ],
+    );
+  }
+}
+
+/// A small coloured label (role, status, flag).
+class Pill extends StatelessWidget {
+  const Pill(this.label, {this.color = PanelColors.primary, super.key});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+/// A round avatar with a person's initials.
+class InitialsAvatar extends StatelessWidget {
+  const InitialsAvatar(this.name, {this.size = 40, super.key});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = name
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first.toUpperCase())
+        .join();
+    return CircleAvatar(
+      radius: size / 2,
+      backgroundColor: const Color(0xFFF1E4DA),
+      foregroundColor: PanelColors.primary,
+      child: Text(
+        initials.isEmpty ? '?' : initials,
+        style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// A centered icon with a line of text, for empty lists and blank panes.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    required this.icon,
+    required this.text,
+    this.action,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: PanelColors.border),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: PanelColors.muted),
+            ),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ErrorState extends StatelessWidget {
+  const ErrorState({required this.error, required this.onRetry, super.key});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.cloud_off_outlined,
+      text: 'Не вдалося завантажити дані.\n$error',
+      action: OutlinedButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh),
+        label: const Text('Спробувати ще раз'),
+      ),
+    );
+  }
+}
+
+/// A [FutureBuilder] that keeps the previous data on screen while a reload
+/// runs (with a thin progress bar on top), so a refresh after an edit does not
+/// flash a spinner.
+class AsyncView<T> extends StatelessWidget {
+  const AsyncView({
+    required this.future,
+    required this.builder,
+    required this.onRetry,
+    super.key,
+  });
+
+  final Future<T>? future;
+  final Widget Function(BuildContext context, T data) builder;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<T>(
+      future: future,
+      builder: (context, snapshot) {
+        final waiting = snapshot.connectionState == ConnectionState.waiting;
+        if (snapshot.hasError && !waiting) {
+          return ErrorState(error: snapshot.error!, onRetry: onRetry);
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return Stack(
+          children: [
+            Positioned.fill(child: builder(context, snapshot.requireData)),
+            if (waiting)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A row-level menu with the usual edit/delete pair.
+class RowMenu extends StatelessWidget {
+  const RowMenu({this.onEdit, this.onDelete, this.editLabel, super.key});
+
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final String? editLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onEdit == null && onDelete == null) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: 'Дії',
+      icon: const Icon(Icons.more_horiz, color: PanelColors.muted),
+      onSelected: (value) =>
+          value == 'edit' ? onEdit?.call() : onDelete?.call(),
+      itemBuilder: (_) => [
+        if (onEdit != null)
+          PopupMenuItem(
+            value: 'edit',
+            child: ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(editLabel ?? 'Редагувати'),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        if (onDelete != null)
+          const PopupMenuItem(
+            value: 'delete',
+            child: ListTile(
+              leading: Icon(Icons.delete_outline, color: PanelColors.danger),
+              title: Text(
+                'Видалити',
+                style: TextStyle(color: PanelColors.danger),
+              ),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A list row inside a pane: selectable, with an optional trailing widget.
+class PaneTile extends StatelessWidget {
+  const PaneTile({
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.selected = false,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
+        color: selected ? const Color(0xFFF1E4DA) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            child: Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: PanelColors.text,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: PanelColors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -11,7 +11,8 @@ import 'package:prro/features/admin/domain/repositories/admin_outlet_repository_
 import 'package:prro/features/admin/presentation/cubit/outlets/outlets_cubit.dart';
 import 'package:prro/features/admin/presentation/widgets/admin_back_button.dart';
 
-@RoutePage(name: 'AdminRoute')
+/// The tabbed admin. Not routed while `AdminPanelScreen` is the admin
+/// page (`AdminRoute`).
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key});
 
