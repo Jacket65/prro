@@ -57,78 +57,97 @@ class _StaffSectionState extends State<StaffSection> {
     return Padding(
       padding: sectionPaddingOf(context),
       child: PanelCard(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-        child: Column(
-          children: [
-            SectionHeader(
-              title: 'Персонал точки',
-              subtitle: widget.isAdmin
-                  ? 'Касири й менеджери, які мають доступ до точки'
-                  : 'Змінювати персонал може лише адміністратор',
-              actions: [
-                if (widget.isAdmin)
-                  FilledButton.icon(
-                    onPressed: _edit,
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('Додати працівника'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Divider(),
-            Expanded(
-              child: AsyncView<List<StaffMember>>(
-                future: _future,
-                onRetry: _reload,
-                builder: (context, staff) {
-                  if (staff.isEmpty) {
-                    return const EmptyState(
-                      icon: Icons.badge_outlined,
-                      text: 'На точці ще немає працівників',
-                    );
-                  }
-                  final sorted = [...staff]
-                    ..sort((a, b) => a.role.index.compareTo(b.role.index));
-                  return ListView.separated(
-                    itemCount: sorted.length,
-                    separatorBuilder: (_, _) => const Divider(),
-                    itemBuilder: (context, index) {
-                      final member = sorted[index];
-                      // Admins come from the seeder; the API cannot assign or
-                      // remove that role.
-                      final editable =
-                          widget.isAdmin && member.role != StaffRole.admin;
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                        leading: InitialsAvatar(member.fullName),
-                        title: Text(
-                          member.fullName,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: AsyncView<List<StaffMember>>(
+          future: _future,
+          onRetry: _reload,
+          builder: (context, staff) {
+            final sorted = [...staff]
+              ..sort((a, b) => a.role.index.compareTo(b.role.index));
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionHeader(
+                  title: 'Персонал',
+                  count: staff.length,
+                  actions: [
+                    if (widget.isAdmin)
+                      FilledButton.icon(
+                        onPressed: _edit,
+                        icon: const Icon(
+                          Icons.person_add_alt_1_outlined,
+                          size: 18,
                         ),
-                        subtitle: Text('Логін: ${member.login}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Pill(member.role.label, color: _roleColor(member)),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 40,
-                              child: RowMenu(
-                                onEdit: editable ? () => _edit(member) : null,
-                                onDelete: editable
-                                    ? () => _delete(member)
-                                    : null,
-                              ),
-                            ),
+                        label: const Text('Додати'),
+                      )
+                    else
+                      const Tooltip(
+                        message: 'Змінювати персонал може лише адміністратор',
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 18,
+                          color: PanelColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: sorted.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.badge_outlined,
+                          text: 'На точці ще немає працівників',
+                        )
+                      : PanelTable(
+                          columns: const [
+                            PanelColumn('Ім’я', flex: 4),
+                            PanelColumn('Логін', flex: 3),
+                            PanelColumn('Роль', flex: 2),
                           ],
+                          rows: [
+                            for (final m in sorted)
+                              [
+                                Row(
+                                  children: [
+                                    InitialsAvatar(m.fullName, size: 26),
+                                    const SizedBox(width: 10),
+                                    Flexible(
+                                      child: Text(
+                                        m.fullName,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  m.login,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: PanelColors.muted,
+                                  ),
+                                ),
+                                Pill(m.role.label, color: _roleColor(m)),
+                              ],
+                          ],
+                          trailing: (i) {
+                            final m = sorted[i];
+                            // Admins come from the seeder; the API cannot
+                            // assign or remove that role.
+                            final editable =
+                                widget.isAdmin && m.role != StaffRole.admin;
+                            return RowMenu(
+                              onEdit: editable ? () => _edit(m) : null,
+                              onDelete: editable ? () => _delete(m) : null,
+                            );
+                          },
                         ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -9,7 +9,7 @@ String formatMoney(Decimal value) => '${value.toStringAsFixed(2)} ₴';
 const double kSplitWidth = 900;
 
 EdgeInsets sectionPadding(double width) =>
-    EdgeInsets.all(width < kSplitWidth ? 16 : 28);
+    EdgeInsets.all(width < kSplitWidth ? 12 : 20);
 
 /// [sectionPadding] for a section that has no [LayoutBuilder] of its own:
 /// the content width is the window minus the sidebar (a 76 px rail below
@@ -28,7 +28,7 @@ Decimal? parseInput(String text) =>
 class PanelCard extends StatelessWidget {
   const PanelCard({
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(16),
     super.key,
   });
 
@@ -41,7 +41,7 @@ class PanelCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: PanelColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: PanelColors.border),
       ),
       child: child,
@@ -49,19 +49,20 @@ class PanelCard extends StatelessWidget {
   }
 }
 
-/// The title row of a card or a column: a heading, an optional hint below it
-/// and the actions on the right.
+/// The title row of a card or a column: a heading, an optional counter next
+/// to it, and the actions on the right. Explanations belong in tooltips and
+/// empty states, not under every heading.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     required this.title,
-    this.subtitle,
+    this.count,
     this.actions = const [],
     this.onBack,
     super.key,
   });
 
   final String title;
-  final String? subtitle;
+  final int? count;
   final List<Widget> actions;
 
   /// Shows a back arrow before the title (single-column mode).
@@ -81,31 +82,38 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: PanelColors.text,
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: PanelColors.text,
+                  ),
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
+              if (count != null) ...[
+                const SizedBox(width: 8),
                 Text(
-                  subtitle!,
+                  '$count',
                   style: const TextStyle(
                     fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: PanelColors.muted,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
             ],
           ),
         ),
-        ...actions,
+        for (final (index, action) in actions.indexed) ...[
+          if (index > 0) const SizedBox(width: 8),
+          action,
+        ],
       ],
     );
   }
@@ -121,7 +129,7 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -129,7 +137,7 @@ class Pill extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 11.5,
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -155,8 +163,8 @@ class InitialsAvatar extends StatelessWidget {
         .join();
     return CircleAvatar(
       radius: size / 2,
-      backgroundColor: const Color(0xFFF1E4DA),
-      foregroundColor: PanelColors.primary,
+      backgroundColor: PanelColors.accentSoft,
+      foregroundColor: PanelColors.accent,
       child: Text(
         initials.isEmpty ? '?' : initials,
         style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w700),
@@ -308,6 +316,114 @@ class RowMenu extends StatelessWidget {
   }
 }
 
+/// Numbers that line up in a column.
+const kTabular = [FontFeature.tabularFigures()];
+
+/// One column of a [PanelTable]: its header, share of the width, and whether
+/// it holds numbers (right-aligned).
+class PanelColumn {
+  const PanelColumn(this.label, {this.flex = 1, this.numeric = false});
+
+  final String label;
+  final int flex;
+  final bool numeric;
+}
+
+/// A dense table: a muted header row, hairline separators, one row per item.
+/// Cells are plain widgets, so a row can hold a pill or a two-line name.
+/// [trailing] is a fixed-width slot per row for its menu.
+///
+/// With [shrinkWrap] the rows are laid out in place (for a table inside a
+/// scrolling page); otherwise the table fills its parent and scrolls itself.
+class PanelTable extends StatelessWidget {
+  const PanelTable({
+    required this.columns,
+    required this.rows,
+    this.trailing,
+    this.trailingWidth = 40,
+    this.onTap,
+    this.shrinkWrap = false,
+    super.key,
+  });
+
+  final List<PanelColumn> columns;
+  final List<List<Widget>> rows;
+  final Widget Function(int index)? trailing;
+
+  /// Fixed, not a flex share: row buttons keep their 48 px touch target on a
+  /// tablet however narrow the table gets.
+  final double trailingWidth;
+  final ValueChanged<int>? onTap;
+  final bool shrinkWrap;
+
+  Widget _row(List<Widget> cells, {Widget? end, VoidCallback? onTap}) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Row(
+        children: [
+          for (final (i, column) in columns.indexed)
+            Expanded(
+              flex: column.flex,
+              child: Align(
+                alignment: column.numeric
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: cells[i],
+              ),
+            ),
+          if (trailing != null) SizedBox(width: trailingWidth, child: end),
+        ],
+      ),
+    );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const headStyle = TextStyle(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.4,
+      color: PanelColors.muted,
+    );
+    final header = _row([
+      for (final c in columns) Text(c.label.toUpperCase(), style: headStyle),
+    ]);
+    Widget item(int i) => _row(
+      rows[i],
+      end: trailing?.call(i),
+      onTap: onTap == null ? null : () => onTap!(i),
+    );
+    if (shrinkWrap) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const Divider(),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(),
+            item(i),
+          ],
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        const Divider(),
+        Expanded(
+          child: ListView.separated(
+            itemCount: rows.length,
+            separatorBuilder: (_, _) => const Divider(),
+            itemBuilder: (_, i) => item(i),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A list row inside a pane: selectable, with an optional trailing widget.
 class PaneTile extends StatelessWidget {
   const PaneTile({
@@ -330,15 +446,15 @@ class PaneTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Material(
-        color: selected ? const Color(0xFFF1E4DA) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        color: selected ? PanelColors.accentSoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            padding: const EdgeInsets.fromLTRB(10, 7, 2, 7),
             child: Row(
               children: [
                 if (leading != null) ...[leading!, const SizedBox(width: 12)],

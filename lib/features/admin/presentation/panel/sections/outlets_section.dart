@@ -71,128 +71,80 @@ class OutletsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return Padding(
       padding: sectionPaddingOf(context),
-      children: [
-        SectionHeader(
-          title: 'Торгові точки',
-          subtitle: 'Оберіть точку, з якою працює панель і каса',
-          actions: [
-            if (isAdmin)
-              FilledButton.icon(
-                onPressed: () => _create(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Нова точка'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        if (outlets.isEmpty)
-          const EmptyState(
-            icon: Icons.storefront_outlined,
-            text: 'Точок ще немає',
-          ),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+      child: PanelCard(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final outlet in outlets)
-              _OutletCard(
-                outlet: outlet,
-                selected: outlet.id == selected?.id,
-                onTap: () => onSelect(outlet),
-                onRename: isAdmin ? () => _rename(context, outlet) : null,
-                onDelete: isAdmin ? () => _delete(context, outlet) : null,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _OutletCard extends StatelessWidget {
-  const _OutletCard({
-    required this.outlet,
-    required this.selected,
-    required this.onTap,
-    this.onRename,
-    this.onDelete,
-  });
-
-  final Outlet outlet;
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback? onRename;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 300,
-      child: Material(
-        color: PanelColors.card,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: selected ? PanelColors.primary : PanelColors.border,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1E4DA),
-                    borderRadius: BorderRadius.circular(12),
+            SectionHeader(
+              title: 'Торгові точки',
+              count: outlets.length,
+              actions: [
+                if (isAdmin)
+                  FilledButton.icon(
+                    onPressed: () => _create(context),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Нова точка'),
                   ),
-                  child: const Icon(
-                    Icons.storefront,
-                    color: PanelColors.primary,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        outlet.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      if (selected)
-                        const Pill('Поточна', color: PanelColors.success)
-                      else
-                        Text(
-                          'ID ${outlet.id}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: PanelColors.muted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                RowMenu(
-                  onEdit: onRename,
-                  onDelete: onDelete,
-                  editLabel: 'Перейменувати',
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: outlets.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.storefront_outlined,
+                      text: 'Точок ще немає',
+                    )
+                  : Tooltip(
+                      message: 'Рядок обирає точку для панелі й каси',
+                      waitDuration: const Duration(seconds: 1),
+                      child: PanelTable(
+                        columns: const [
+                          PanelColumn('Назва', flex: 5),
+                          PanelColumn('ID', numeric: true),
+                          PanelColumn('', flex: 2, numeric: true),
+                        ],
+                        onTap: (i) => onSelect(outlets[i]),
+                        rows: [
+                          for (final o in outlets)
+                            [
+                              Text(
+                                o.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: o.id == selected?.id
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                '${o.id}',
+                                style: const TextStyle(
+                                  color: PanelColors.muted,
+                                  fontFeatures: kTabular,
+                                ),
+                              ),
+                              if (o.id == selected?.id)
+                                const Pill('поточна', color: PanelColors.accent)
+                              else
+                                const SizedBox.shrink(),
+                            ],
+                        ],
+                        trailing: (i) => RowMenu(
+                          editLabel: 'Перейменувати',
+                          onEdit: isAdmin
+                              ? () => _rename(context, outlets[i])
+                              : null,
+                          onDelete: isAdmin
+                              ? () => _delete(context, outlets[i])
+                              : null,
+                        ),
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );

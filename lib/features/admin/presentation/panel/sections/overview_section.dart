@@ -1,336 +1,460 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/core/domain/order_history.dart';
+import 'package:prro/core/domain/repositories/order_history_repository_i.dart';
+import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/admin/data/panel/admin_panel_api.dart';
 import 'package:prro/features/admin/data/panel/panel_models.dart';
-import 'package:prro/features/admin/presentation/panel/admin_panel_screen.dart';
 import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
 import 'package:prro/features/admin/presentation/panel/widgets/panel_widgets.dart';
 
-class _Overview {
-  const _Overview({
-    required this.shift,
-    required this.staff,
-    required this.categories,
-    required this.ingredients,
-    required this.units,
-    required this.optionGroups,
-  });
+enum _Period {
+  today('Сьогодні'),
+  week('7 днів'),
+  month('30 днів');
 
-  final CurrentShift? shift;
-  final List<StaffMember> staff;
-  final List<Category> categories;
-  final List<Ingredient> ingredients;
-  final List<Unit> units;
-  final List<OptionGroup> optionGroups;
+  const _Period(this.label);
+
+  final String label;
+
+  DateTime since(DateTime now) {
+    final midnight = DateTime(now.year, now.month, now.day);
+    return switch (this) {
+      _Period.today => midnight,
+      _Period.week => midnight.subtract(const Duration(days: 6)),
+      _Period.month => midnight.subtract(const Duration(days: 29)),
+    };
+  }
 }
 
-/// The outlet at a glance: the shift, the counts, and what runs low.
+/// The backend has no sales report yet, so the panel adds the numbers up from
+/// the shift history. These caps keep that to a bounded number of requests:
+/// a busy month is thousands of receipts. A report endpoint that aggregates in
+/// SQL would make both caps unnecessary.
+const _maxListPages = 50; // 20 receipts per page → up to 1 000 receipts
+const _maxDetails = 150; // receipts opened for the top-products table
+const _detailBatch = 10;
+
+class _TopProduct {
+  _TopProduct(this.name);
+
+  final String name;
+  Decimal quantity = Decimal.zero;
+  int revenueKopecks = 0;
+}
+
+class _Sales {
+  const _Sales({
+    required this.receipts,
+    required this.revenueKopecks,
+    required this.truncated,
+    required this.top,
+    required this.topFrom,
+  });
+
+  final int receipts;
+  final int revenueKopecks;
+
+  /// The receipt cap was hit, so the numbers are a lower bound.
+  final bool truncated;
+  final List<_TopProduct> top;
+
+  /// How many of the period's receipts the top-products table is built from.
+  final int topFrom;
+
+  int get averageKopecks => receipts == 0 ? 0 : revenueKopecks ~/ receipts;
+}
+
+Future<_Sales> _loadSales(
+  OrderHistoryRepositoryI repo,
+  int outletId,
+  DateTime since,
+) async {
+  final orders = <OrderListItem>[];
+  var pages = 0;
+  var truncated = false;
+  int? shiftPage = 1;
+  // Shifts come newest first. A shift closed before the period starts ends
+  // the walk: every older one closed earlier still.
+  outer:
+  while (shiftPage != null) {
+    final shifts = await repo.getShifts(page: shiftPage, outletId: outletId);
+    for (final shift in shifts.items) {
+      final closedAt = shift.closedAt;
+      if (closedAt != null && closedAt.isBefore(since)) break outer;
+      int? page = 1;
+      while (page != null) {
+        if (pages == _maxListPages) {
+          truncated = true;
+          break outer;
+        }
+        final result = await repo.getShiftOrders(
+          shift.id,
+          sort: 'created_at',
+          order: 'desc',
+          page: page,
+        );
+        pages++;
+        final inPeriod = result.items.takeWhile(
+          (o) => !o.createdAt.isBefore(since),
+        );
+        orders.addAll(inPeriod);
+        final reachedOlder = inPeriod.length < result.items.length;
+        page = result.hasNext && !reachedOlder
+            ? (result.nextPage ?? page + 1)
+            : null;
+      }
+    }
+    shiftPage = shifts.hasNext ? (shifts.nextPage ?? shiftPage + 1) : null;
+  }
+
+  // Top products need the receipt lines, one request per receipt, so only the
+  // most recent receipts are opened, a batch at a time.
+  final byName = <String, _TopProduct>{};
+  final sample = orders.take(_maxDetails).toList();
+  for (var i = 0; i < sample.length; i += _detailBatch) {
+    final batch = sample.skip(i).take(_detailBatch);
+    final details = await Future.wait(
+      batch.map((o) => repo.getOrder(o.orderId)),
+    );
+    for (final detail in details) {
+      for (final item in detail.items) {
+        byName.putIfAbsent(item.name, () => _TopProduct(item.name))
+          ..revenueKopecks += item.lineTotalKopecks
+          ..quantity += Decimal.tryParse(item.quantity) ?? Decimal.one;
+      }
+    }
+  }
+  final top = byName.values.toList()
+    ..sort((a, b) => b.revenueKopecks.compareTo(a.revenueKopecks));
+
+  return _Sales(
+    receipts: orders.length,
+    revenueKopecks: orders.fold(0, (sum, o) => sum + o.totalKopecks),
+    truncated: truncated,
+    top: top.take(7).toList(),
+    topFrom: sample.length,
+  );
+}
+
+/// The outlet at a glance: sales for a period, what sells best, and what is
+/// running out.
 class OverviewSection extends StatefulWidget {
   const OverviewSection({
     required this.outlet,
-    required this.onOpen,
+    required this.onOpenStock,
     super.key,
   });
 
   final Outlet outlet;
-  final ValueChanged<PanelSection> onOpen;
+  final VoidCallback onOpenStock;
 
   @override
   State<OverviewSection> createState() => _OverviewSectionState();
 }
 
 class _OverviewSectionState extends State<OverviewSection> {
-  late Future<_Overview> _future = _load();
+  _Period _period = _Period.today;
+  late Future<_Sales> _sales = _loadSalesFor(_period);
+  late Future<(List<Ingredient>, List<Unit>)> _stock = _loadStock();
 
-  Future<_Overview> _load() async {
+  Future<_Sales> _loadSalesFor(_Period period) => _loadSales(
+    context.read<OrderHistoryRepositoryI>(),
+    widget.outlet.id,
+    period.since(DateTime.now()),
+  );
+
+  Future<(List<Ingredient>, List<Unit>)> _loadStock() {
     final api = context.read<AdminPanelApi>();
-    final id = widget.outlet.id;
-    // Independent reads, so they run in parallel.
-    final (shift, staff, categories, ingredients, units, groups) = await (
-      api.currentShift(id),
-      api.staff(id),
-      api.categories(id),
-      api.ingredients(id),
-      api.units(),
-      api.optionGroups(id),
-    ).wait;
-    return _Overview(
-      shift: shift,
-      staff: staff,
-      categories: categories,
-      ingredients: ingredients,
-      units: units,
-      optionGroups: groups,
-    );
+    return (api.ingredients(widget.outlet.id), api.units()).wait;
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() {
+    _sales = _loadSalesFor(_period);
+    _stock = _loadStock();
+  });
 
   @override
   Widget build(BuildContext context) {
-    return AsyncView<_Overview>(
-      future: _future,
-      onRetry: _reload,
-      builder: (context, data) => _body(data),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < kSplitWidth;
+        final top = _topProducts();
+        final low = _lowStock();
+        return ListView(
+          padding: sectionPadding(constraints.maxWidth),
+          children: [
+            Row(
+              children: [
+                SegmentedButton<_Period>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final p in _Period.values)
+                      ButtonSegment(value: p, label: Text(p.label)),
+                  ],
+                  selected: {_period},
+                  onSelectionChanged: (s) => setState(() {
+                    _period = s.first;
+                    _sales = _loadSalesFor(_period);
+                  }),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Оновити',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _kpis(),
+            const SizedBox(height: 12),
+            if (narrow) ...[
+              top,
+              const SizedBox(height: 12),
+              low,
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: top),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 2, child: low),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _body(_Overview data) {
-    final low = data.ingredients.where((i) => i.isLow).toList();
-    final unitNames = {for (final u in data.units) u.id: u.name};
-    final cashiers = data.staff
-        .where((s) => s.role == StaffRole.cashier)
-        .length;
-    return ListView(
-      padding: sectionPaddingOf(context),
-      children: [
-        _ShiftBanner(
-          shift: data.shift,
-          staff: data.staff,
-          onOpen: () => widget.onOpen(PanelSection.shifts),
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+  Widget _kpis() {
+    return FutureBuilder<_Sales>(
+      future: _sales,
+      builder: (context, snapshot) {
+        final sales = snapshot.data;
+        final loading = snapshot.connectionState != ConnectionState.done;
+        final prefix = sales != null && sales.truncated ? '≥ ' : '';
+        String show(String Function(_Sales s) value) => snapshot.hasError
+            ? '—'
+            : sales == null || loading
+            ? '…'
+            : value(sales);
+        return Row(
           children: [
-            _StatCard(
-              icon: Icons.badge_outlined,
-              label: 'Персонал',
-              value: '${data.staff.length}',
-              hint: 'з них касирів: $cashiers',
-              onTap: () => widget.onOpen(PanelSection.staff),
+            Expanded(
+              child: _Kpi(
+                label: 'Виручка',
+                value: show((s) => '$prefix${formatUah(s.revenueKopecks)}'),
+                hint: sales != null && sales.truncated
+                    ? 'Пораховано перші 1 000 чеків періоду'
+                    : null,
+              ),
             ),
-            _StatCard(
-              icon: Icons.local_cafe_outlined,
-              label: 'Категорії',
-              value: '${data.categories.length}',
-              hint: 'у каталозі точки',
-              onTap: () => widget.onOpen(PanelSection.catalog),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _Kpi(
+                label: 'Чеки',
+                value: show((s) => '$prefix${s.receipts}'),
+              ),
             ),
-            _StatCard(
-              icon: Icons.inventory_2_outlined,
-              label: 'Інгредієнти',
-              value: '${data.ingredients.length}',
-              hint: low.isEmpty ? 'усе в нормі' : 'закінчуються: ${low.length}',
-              warn: low.isNotEmpty,
-              onTap: () => widget.onOpen(PanelSection.stock),
-            ),
-            _StatCard(
-              icon: Icons.tune,
-              label: 'Групи опцій',
-              value: '${data.optionGroups.length}',
-              hint: 'молоко, сиропи, додатки',
-              onTap: () => widget.onOpen(PanelSection.options),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _Kpi(
+                label: 'Середній чек',
+                value: show((s) => formatUah(s.averageKopecks)),
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 20),
-        PanelCard(
-          child: Column(
+        );
+      },
+    );
+  }
+
+  Widget _topProducts() {
+    return PanelCard(
+      child: FutureBuilder<_Sales>(
+        future: _sales,
+        builder: (context, snapshot) {
+          final sales = snapshot.data;
+          Widget body;
+          if (snapshot.hasError) {
+            body = ErrorState(error: snapshot.error!, onRetry: _reload);
+          } else if (sales == null ||
+              snapshot.connectionState != ConnectionState.done) {
+            body = const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          } else if (sales.top.isEmpty) {
+            body = EmptyState(
+              icon: Icons.local_cafe_outlined,
+              text: 'За ${_period.label.toLowerCase()} продажів немає',
+            );
+          } else {
+            body = PanelTable(
+              shrinkWrap: true,
+              columns: const [
+                PanelColumn('Товар', flex: 4),
+                PanelColumn('К-сть', flex: 2, numeric: true),
+                PanelColumn('Виручка', flex: 3, numeric: true),
+              ],
+              rows: [
+                for (final p in sales.top)
+                  [
+                    Text(p.name, overflow: TextOverflow.ellipsis),
+                    Text(
+                      '${p.quantity}',
+                      style: const TextStyle(fontFeatures: kTabular),
+                    ),
+                    Text(
+                      formatUah(p.revenueKopecks),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: kTabular,
+                      ),
+                    ),
+                  ],
+              ],
+            );
+          }
+          final partial = sales != null && sales.topFrom < sales.receipts;
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SectionHeader(
-                title: 'Закінчується на складі',
-                subtitle: 'Залишок нижче порога або вже від’ємний',
+                title: 'Топ товарів',
+                actions: [
+                  if (partial)
+                    Tooltip(
+                      message:
+                          'За останніми ${sales.topFrom} чеками періоду: '
+                          'кожен чек — окремий запит до сервера',
+                      child: const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: PanelColors.muted,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              body,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _lowStock() {
+    return PanelCard(
+      child: FutureBuilder<(List<Ingredient>, List<Unit>)>(
+        future: _stock,
+        builder: (context, snapshot) {
+          Widget body;
+          var count = 0;
+          if (snapshot.hasError) {
+            body = ErrorState(error: snapshot.error!, onRetry: _reload);
+          } else if (!snapshot.hasData) {
+            body = const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          } else {
+            final (ingredients, units) = snapshot.requireData;
+            final names = {for (final u in units) u.id: u.name};
+            final low = ingredients.where((i) => i.isLow).toList()
+              ..sort((a, b) => a.quantity.compareTo(b.quantity));
+            count = low.length;
+            body = low.isEmpty
+                ? const EmptyState(
+                    icon: Icons.check_circle_outline,
+                    text: 'Усі залишки вище порога',
+                  )
+                : PanelTable(
+                    shrinkWrap: true,
+                    columns: const [
+                      PanelColumn('Інгредієнт', flex: 3),
+                      PanelColumn('Залишок', flex: 2, numeric: true),
+                    ],
+                    rows: [
+                      for (final i in low)
+                        [
+                          Text(i.name, overflow: TextOverflow.ellipsis),
+                          Text(
+                            '${i.quantity} ${names[i.unitId] ?? ''}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: kTabular,
+                              color: i.quantity.sign < 0
+                                  ? PanelColors.danger
+                                  : PanelColors.warning,
+                            ),
+                          ),
+                        ],
+                    ],
+                  );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                title: 'Закінчується',
+                count: snapshot.hasData ? count : null,
                 actions: [
                   TextButton(
-                    onPressed: () => widget.onOpen(PanelSection.stock),
-                    child: const Text('Відкрити склад'),
+                    onPressed: widget.onOpenStock,
+                    child: const Text('Склад'),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (low.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        color: PanelColors.success,
-                      ),
-                      SizedBox(width: 10),
-                      Text('Усі залишки в нормі'),
-                    ],
-                  ),
-                )
-              else
-                for (final i in low)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.warning_amber_rounded,
-                      color: PanelColors.warning,
-                    ),
-                    title: Text(i.name),
-                    trailing: Text(
-                      '${i.quantity} ${unitNames[i.unitId] ?? ''}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: i.quantity.sign < 0
-                            ? PanelColors.danger
-                            : PanelColors.warning,
-                      ),
-                    ),
-                  ),
+              const SizedBox(height: 8),
+              body,
             ],
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 }
 
-class _ShiftBanner extends StatelessWidget {
-  const _ShiftBanner({
-    required this.shift,
-    required this.staff,
-    required this.onOpen,
-  });
+class _Kpi extends StatelessWidget {
+  const _Kpi({required this.label, required this.value, this.hint});
 
-  final CurrentShift? shift;
-  final List<StaffMember> staff;
-  final VoidCallback onOpen;
+  final String label;
+  final String value;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
-    final shift = this.shift;
-    final open = shift != null;
-    final cashier = open
-        ? staff.where((s) => s.id == shift.openedBy).firstOrNull?.fullName
-        : null;
-    final details = open
-        ? 'З ${DateFormat('dd.MM.yyyy HH:mm').format(shift.openedAt)}'
-              '${cashier == null ? '' : ' · відкрив(ла) $cashier'}'
-        : 'Касир відкриває зміну на касі перед першим продажем';
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6F4E37), Color(0xFF3E2A20)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
+    final card = PanelCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              open ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-              color: Colors.white,
-            ),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, color: PanelColors.muted),
           ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  open ? 'Зміна №${shift.id} відкрита' : 'Зміну не відкрито',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  details,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
-                ),
-              ],
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: PanelColors.accent,
+                fontFeatures: kTabular,
+              ),
             ),
-          ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
-            ),
-            onPressed: onOpen,
-            child: const Text('Історія змін'),
           ),
         ],
       ),
     );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.hint,
-    required this.onTap,
-    this.warn = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final String hint;
-  final VoidCallback onTap;
-  final bool warn;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 240,
-      child: Material(
-        color: PanelColors.card,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: PanelColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, color: PanelColors.accent),
-                    const SizedBox(width: 8),
-                    Text(
-                      label,
-                      style: const TextStyle(color: PanelColors.muted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: PanelColors.text,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  hint,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: warn ? PanelColors.warning : PanelColors.muted,
-                    fontWeight: warn ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return hint == null ? card : Tooltip(message: hint, child: card);
   }
 }

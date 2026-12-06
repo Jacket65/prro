@@ -102,32 +102,34 @@ class _StockSectionState extends State<StockSection> {
     return Padding(
       padding: sectionPadding(width),
       child: PanelCard(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(
-              title: 'Інгредієнти та залишки',
-              subtitle:
-                  'Залишок змінюється лише рухами складу: продажами й '
-                  'приходами',
+              title: 'Інгредієнти',
+              count: refs.ingredients.length,
               actions: [
                 OutlinedButton.icon(
                   onPressed: () => _edit(refs),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add, size: 18),
                   label: const Text('Інгредієнт'),
                 ),
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                  onPressed: refs.ingredients.isEmpty
-                      ? null
-                      : () => _receive(refs),
-                  icon: const Icon(Icons.move_to_inbox_outlined),
-                  label: const Text('Прихід товару'),
+                Tooltip(
+                  message:
+                      'Залишок змінюється лише рухами складу: продажами й '
+                      'приходами',
+                  child: FilledButton.icon(
+                    onPressed: refs.ingredients.isEmpty
+                        ? null
+                        : () => _receive(refs),
+                    icon: const Icon(Icons.move_to_inbox_outlined, size: 18),
+                    label: const Text('Прихід товару'),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(

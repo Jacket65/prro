@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/data/outlet_scope.dart';
 import 'package:prro/core/di/di.dart';
@@ -74,6 +75,9 @@ class _AdminPanelState extends State<_AdminPanel> {
   Object? _error;
   bool _loading = true;
 
+  /// The picked outlet's open shift, shown as a badge in the header.
+  Future<CurrentShift?>? _shift;
+
   @override
   void initState() {
     super.initState();
@@ -93,11 +97,11 @@ class _AdminPanelState extends State<_AdminPanel> {
       final wanted = _outlet?.id ?? context.read<OutletSession>().idOrNull();
       setState(() {
         _outlets = outlets;
-        _outlet =
-            outlets.where((o) => o.id == wanted).firstOrNull ??
-            outlets.firstOrNull;
         _loading = false;
       });
+      _pickOutlet(
+        outlets.where((o) => o.id == wanted).firstOrNull ?? outlets.firstOrNull,
+      );
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
@@ -106,6 +110,13 @@ class _AdminPanelState extends State<_AdminPanel> {
       });
     }
   }
+
+  void _pickOutlet(Outlet? outlet) => setState(() {
+    _outlet = outlet;
+    _shift = outlet == null
+        ? null
+        : context.read<AdminPanelApi>().currentShift(outlet.id);
+  });
 
   /// Opens the till on the outlet picked here.
   Future<void> _openTill() async {
@@ -143,7 +154,8 @@ class _AdminPanelState extends State<_AdminPanel> {
                       section: _section,
                       outlets: _outlets,
                       outlet: _outlet,
-                      onOutlet: (outlet) => setState(() => _outlet = outlet),
+                      shift: _shift,
+                      onOutlet: _pickOutlet,
                       onOpenTill: _openTill,
                     ),
                     Expanded(child: _content(isAdmin: isAdmin)),
@@ -170,7 +182,7 @@ class _AdminPanelState extends State<_AdminPanel> {
         outlets: _outlets,
         selected: outlet,
         isAdmin: isAdmin,
-        onSelect: (o) => setState(() => _outlet = o),
+        onSelect: _pickOutlet,
         onChanged: _loadOutlets,
       );
     }
@@ -190,7 +202,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       PanelSection.overview => OverviewSection(
         key: key,
         outlet: outlet,
-        onOpen: (section) => setState(() => _section = section),
+        onOpenStock: () => setState(() => _section = PanelSection.stock),
       ),
       PanelSection.staff => StaffSection(
         key: key,
@@ -231,20 +243,24 @@ class _Sidebar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(compact ? 0 : 20, 24, 0, 28),
+              padding: EdgeInsets.fromLTRB(compact ? 0 : 18, 16, 0, 18),
               child: Row(
                 mainAxisAlignment: compact
                     ? MainAxisAlignment.center
                     : MainAxisAlignment.start,
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: PanelColors.accent,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.coffee, color: Colors.white),
+                    child: const Icon(
+                      Icons.coffee,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                   if (!compact) ...[
                     const SizedBox(width: 12),
@@ -359,14 +375,14 @@ class _NavItem extends StatelessWidget {
       color: selected
           ? PanelColors.accent.withValues(alpha: 0.22)
           : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 0 : 14,
-            vertical: 12,
+            horizontal: compact ? 0 : 12,
+            vertical: 9,
           ),
           child: Row(
             mainAxisAlignment: compact
@@ -375,11 +391,11 @@ class _NavItem extends StatelessWidget {
             children: [
               Icon(
                 section.icon,
-                size: 21,
-                color: selected ? PanelColors.accent : color,
+                size: 20,
+                color: selected ? const Color(0xFF5FD3C2) : color,
               ),
               if (!compact) ...[
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     section.label,
@@ -408,6 +424,7 @@ class _Header extends StatelessWidget {
     required this.section,
     required this.outlets,
     required this.outlet,
+    required this.shift,
     required this.onOutlet,
     required this.onOpenTill,
   });
@@ -415,13 +432,14 @@ class _Header extends StatelessWidget {
   final PanelSection section;
   final List<Outlet> outlets;
   final Outlet? outlet;
+  final Future<CurrentShift?>? shift;
   final ValueChanged<Outlet> onOutlet;
   final VoidCallback onOpenTill;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 76,
+      height: 60,
       padding: EdgeInsets.symmetric(horizontal: sectionPaddingOf(context).left),
       decoration: const BoxDecoration(
         color: PanelColors.card,
@@ -429,17 +447,20 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
+          Flexible(
             child: Text(
               section.label,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: PanelColors.text,
               ),
             ),
           ),
+          const SizedBox(width: 12),
+          _ShiftBadge(shift),
+          const Spacer(),
           PopupMenuButton<Outlet>(
             tooltip: 'Обрати точку',
             enabled: outlets.isNotEmpty,
@@ -464,10 +485,10 @@ class _Header extends StatelessWidget {
                 ),
             ],
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 border: Border.all(color: PanelColors.border),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -504,6 +525,48 @@ class _Header extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The picked outlet's shift in one badge: open since when, or closed. The
+/// details (who opened it) sit in the tooltip.
+class _ShiftBadge extends StatelessWidget {
+  const _ShiftBadge(this.shift);
+
+  final Future<CurrentShift?>? shift;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<CurrentShift?>(
+      future: shift,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox.shrink();
+        }
+        if (snapshot.hasError) {
+          return const Tooltip(
+            message: 'Не вдалося дізнатися стан зміни',
+            child: Pill('зміна: ?', color: PanelColors.muted),
+          );
+        }
+        final open = snapshot.data;
+        if (open == null) {
+          return const Tooltip(
+            message: 'Касир відкриває зміну на касі перед першим продажем',
+            child: Pill('зміна закрита', color: PanelColors.muted),
+          );
+        }
+        return Tooltip(
+          message:
+              'Зміна №${open.id}, відкрита '
+              '${DateFormat('dd.MM.yyyy HH:mm').format(open.openedAt)}',
+          child: Pill(
+            '● зміна з ${DateFormat('HH:mm').format(open.openedAt)}',
+            color: PanelColors.success,
+          ),
+        );
+      },
     );
   }
 }

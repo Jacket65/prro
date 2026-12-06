@@ -242,7 +242,7 @@ class _CatalogSectionState extends State<CatalogSection> {
 
   Widget _categoriesPane() {
     return PanelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -303,15 +303,14 @@ class _CatalogSectionState extends State<CatalogSection> {
   Widget _productsPane() {
     final products = _products;
     return PanelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
             title: _searching || _searchOpen
-                ? 'Пошук'
+                ? 'Пошук по точці'
                 : (_category?.name ?? 'Товари'),
-            subtitle: _searching || _searchOpen ? 'по всій точці' : null,
             onBack: _single ? _backToCategories : null,
             actions: [
               IconButton.filledTonal(
@@ -392,16 +391,13 @@ class _CatalogSectionState extends State<CatalogSection> {
     final product = _product;
     final variants = _variants;
     return PanelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
             title: product?.name ?? 'Варіації',
             onBack: _single ? _backToProducts : null,
-            subtitle: product == null
-                ? null
-                : 'Те, що продається на касі: розмір, ціна, рецепт, опції',
             actions: [
               FilledButton.icon(
                 onPressed: product == null ? null : _createVariant,
@@ -432,100 +428,69 @@ class _CatalogSectionState extends State<CatalogSection> {
                               label: const Text('Додати варіацію'),
                             ),
                           )
-                        : ListView.separated(
-                            itemCount: list.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) => _VariantCard(
-                              variant: list[index],
-                              onRecipe: () => showCatalogDialog(
-                                context,
-                                RecipeDialog(
-                                  outletId: _outletId,
-                                  variant: list[index],
+                        : PanelTable(
+                            columns: const [
+                              PanelColumn('Варіація', flex: 5),
+                              PanelColumn('Ціна', flex: 3, numeric: true),
+                              PanelColumn('Од.', flex: 2),
+                            ],
+                            rows: [
+                              for (final v in list)
+                                [
+                                  Text(
+                                    v.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    formatMoney(v.price),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: kTabular,
+                                    ),
+                                  ),
+                                  Text(
+                                    v.unitName ?? 'шт',
+                                    style: const TextStyle(
+                                      color: PanelColors.muted,
+                                    ),
+                                  ),
+                                ],
+                            ],
+                            trailingWidth: 96,
+                            trailing: (i) => Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Рецепт',
+                                  onPressed: () => showCatalogDialog(
+                                    context,
+                                    RecipeDialog(
+                                      outletId: _outletId,
+                                      variant: list[i],
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.receipt_outlined,
+                                    size: 19,
+                                  ),
                                 ),
-                              ),
-                              onOptions: () => showCatalogDialog(
-                                context,
-                                VariantOptionsDialog(
-                                  outletId: _outletId,
-                                  variant: list[index],
+                                IconButton(
+                                  tooltip: 'Опції',
+                                  onPressed: () => showCatalogDialog(
+                                    context,
+                                    VariantOptionsDialog(
+                                      outletId: _outletId,
+                                      variant: list[i],
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.tune, size: 19),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VariantCard extends StatelessWidget {
-  const _VariantCard({
-    required this.variant,
-    required this.onRecipe,
-    required this.onOptions,
-  });
-
-  final Variant variant;
-  final VoidCallback onRecipe;
-  final VoidCallback onOptions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF7F4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: PanelColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  variant.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formatMoney(variant.price),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: PanelColors.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (variant.unitName != null)
-                Pill('за ${variant.unitName}', color: PanelColors.muted),
-              OutlinedButton.icon(
-                onPressed: onRecipe,
-                icon: const Icon(Icons.receipt_outlined, size: 18),
-                label: const Text('Рецепт'),
-              ),
-              OutlinedButton.icon(
-                onPressed: onOptions,
-                icon: const Icon(Icons.tune, size: 18),
-                label: const Text('Опції'),
-              ),
-            ],
           ),
         ],
       ),

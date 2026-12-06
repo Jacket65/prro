@@ -40,101 +40,98 @@ class _OptionsSectionState extends State<OptionsSection> {
     return AsyncView<List<OptionGroup>>(
       future: _future,
       onRetry: _reload,
-      builder: (context, groups) => ListView(
+      builder: (context, groups) => Padding(
         padding: sectionPaddingOf(context),
-        children: [
-          SectionHeader(
-            title: 'Групи опцій',
-            subtitle:
-                'Щоб опції з’явилися на касі, прикріпіть групу до варіації '
-                'в каталозі (кнопка «Опції»)',
-            actions: [
-              FilledButton.icon(
-                onPressed: _create,
-                icon: const Icon(Icons.add),
-                label: const Text('Нова група'),
+        child: PanelCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                title: 'Групи опцій',
+                count: groups.length,
+                actions: [
+                  const Tooltip(
+                    message:
+                        'Група з’явиться на касі, коли її прикріпити до '
+                        'варіації в каталозі (кнопка «Опції»)',
+                    child: Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: PanelColors.muted,
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _create,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Нова група'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: groups.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.tune,
+                        text:
+                            'Груп опцій ще немає. Група — це вибір на касі: '
+                            'молоко, сироп, додатки.',
+                      )
+                    : PanelTable(
+                        columns: const [
+                          PanelColumn('Група', flex: 3),
+                          PanelColumn('Вибір', flex: 3),
+                          PanelColumn('Опції та доплати', flex: 8),
+                        ],
+                        rows: [for (final g in groups) _row(g)],
+                      ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          if (groups.isEmpty)
-            const EmptyState(icon: Icons.tune, text: 'Груп опцій ще немає'),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [for (final group in groups) _GroupCard(group)],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  const _GroupCard(this.group);
-
-  final OptionGroup group;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 340,
-      child: PanelCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              group.name,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                Pill(
-                  group.selectionType == SelectionType.single
-                      ? 'одна на вибір'
-                      : 'кілька',
-                ),
-                if (group.isRequired)
-                  const Pill('обов’язкова', color: PanelColors.warning),
-              ],
-            ),
-            const SizedBox(height: 12),
-            for (final option in group.options)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Icon(
-                      option.isDefault ? Icons.star_rounded : Icons.circle,
-                      size: option.isDefault ? 18 : 8,
-                      color: option.isDefault
-                          ? PanelColors.accent
-                          : PanelColors.border,
-                    ),
-                    SizedBox(width: option.isDefault ? 8 : 13),
-                    Expanded(child: Text(option.name)),
-                    Text(
-                      option.priceDelta.sign == 0
-                          ? 'безкоштовно'
-                          : '+${formatMoney(option.priceDelta)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: option.priceDelta.sign == 0
-                            ? PanelColors.muted
-                            : PanelColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
         ),
       ),
     );
   }
+
+  List<Widget> _row(OptionGroup group) => [
+    Text(group.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+    Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        Pill(
+          group.selectionType == SelectionType.single ? 'одна' : 'кілька',
+          color: PanelColors.muted,
+        ),
+        if (group.isRequired)
+          const Pill('обов’язкова', color: PanelColors.warning),
+      ],
+    ),
+    Text.rich(
+      TextSpan(
+        children: [
+          for (final (i, o) in group.options.indexed) ...[
+            if (i > 0) const TextSpan(text: '  ·  '),
+            TextSpan(
+              text: o.isDefault ? '★ ${o.name}' : o.name,
+              style: TextStyle(
+                fontWeight: o.isDefault ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+            if (o.priceDelta.sign != 0)
+              TextSpan(
+                text: ' +${formatMoney(o.priceDelta)}',
+                style: const TextStyle(
+                  color: PanelColors.accent,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: kTabular,
+                ),
+              ),
+          ],
+        ],
+      ),
+    ),
+  ];
 }
 
 class _OptionRow {

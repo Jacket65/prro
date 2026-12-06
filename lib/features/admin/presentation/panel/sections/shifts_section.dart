@@ -96,13 +96,12 @@ class _ShiftsSectionState extends State<ShiftsSection> {
 
   Widget _shiftsPane() {
     return PanelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
             title: 'Зміни',
-            subtitle: 'Від нових до старих',
             actions: [
               IconButton(
                 tooltip: 'Оновити',
@@ -156,14 +155,23 @@ class _ShiftsSectionState extends State<ShiftsSection> {
   Widget _ordersPane() {
     final orders = _orders;
     return PanelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: _shift == null ? 'Продажі' : 'Продажі зміни №${_shift!.id}',
-            subtitle: 'Лише завершені чеки',
+            title: _shift == null ? 'Чеки' : 'Чеки зміни №${_shift!.id}',
             onBack: _single ? () => setState(() => _shift = null) : null,
+            actions: const [
+              Tooltip(
+                message: 'Лише завершені чеки',
+                child: Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: PanelColors.muted,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Expanded(
