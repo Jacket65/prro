@@ -8,9 +8,23 @@ import 'package:prro/core/domain/repositories/order_history_repository_i.dart';
 class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
   OrderHistoryRepositoryMock();
 
-  static const int _shiftsCount = 4;
+  /// One shift a day; the last one opened this morning and is still open, so
+  /// the admin overview has sales for today, the week and the month.
+  static const int _shiftsCount = 10;
   static const int _ordersPerShift = 33;
   static const int _pageSize = 10;
+
+  /// The drinks of the mock catalog (`AdminPanelApiMock`), price in UAH.
+  static const _menu = [
+    ('Еспресо', 45),
+    ('Американо', 50),
+    ('Лате купаж', 65),
+    ('Раф лаванда', 95),
+    ('Чай чорний', 45),
+    ('Матча лате', 90),
+    ('Круасан', 55),
+    ('Чізкейк', 85),
+  ];
 
   final List<ShiftSummary> _shifts = [];
   final Map<int, List<OrderListItem>> _orders = {};
@@ -19,9 +33,13 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
   List<ShiftSummary> _getShifts() {
     if (_shifts.isNotEmpty) return _shifts;
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 8);
     for (var i = 0; i < _shiftsCount; i++) {
-      final opened = now.subtract(Duration(days: _shiftsCount - i, hours: 9));
       final open = i == _shiftsCount - 1;
+      var opened = today.subtract(Duration(days: _shiftsCount - 1 - i));
+      if (open && opened.isAfter(now)) {
+        opened = now.subtract(const Duration(hours: 1));
+      }
       _shifts.add(
         ShiftSummary(
           id: 1000 + i,
@@ -29,8 +47,8 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
           openedBy: 1,
           openedAt: opened,
           closedBy: open ? null : 1,
-          closedAt: open ? null : opened.add(const Duration(hours: 9)),
-          cashEnd: open ? null : '${100 + i * 10}.00',
+          closedAt: open ? null : opened.add(const Duration(hours: 13)),
+          cashEnd: open ? null : '${1800 + i * 120}.00',
           status: open ? 'open' : 'closed',
         ),
       );
@@ -41,25 +59,28 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
   List<OrderListItem> _getOrders(int shiftId) {
     final cached = _orders[shiftId];
     if (cached != null) return cached;
-    final shift = _getShifts().firstWhere(
-      (s) => s.id == shiftId,
-      orElse: () => _getShifts().first,
-    );
+    final shift = _shiftOf(shiftId);
     final list = <OrderListItem>[];
     for (var i = 0; i < _ordersPerShift; i++) {
-      final created = shift.openedAt.add(Duration(minutes: 15 * i + 3));
-      final total = 50 + (i * 37 % 500);
+      final detail = _buildDetail(shift, i);
+      // The open shift only has the receipts rung up so far.
+      if (detail.createdAt.isAfter(DateTime.now())) break;
       list.add(
         OrderListItem(
-          orderId: shiftId * 1000 + i,
-          createdAt: created,
-          totalKopecks: total * 100,
+          orderId: detail.orderId,
+          createdAt: detail.createdAt,
+          totalKopecks: detail.totalKopecks,
         ),
       );
     }
     _orders[shiftId] = list;
     return list;
   }
+
+  ShiftSummary _shiftOf(int shiftId) => _getShifts().firstWhere(
+    (s) => s.id == shiftId,
+    orElse: () => _getShifts().first,
+  );
 
   static Page<T> _paginate<T>(List<T> all, int page) {
     final total = all.length;
@@ -115,33 +136,35 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
   Future<OrderDetail> getOrder(int orderId) async {
     final cached = _orderDetails[orderId];
     if (cached != null) return cached;
+    return _buildDetail(_shiftOf(orderId ~/ 1000), orderId % 1000);
+  }
 
-    final shiftId = orderId ~/ 1000;
-    final idx = orderId % 1000;
-    final shift = _getShifts().firstWhere(
-      (s) => s.id == shiftId,
-      orElse: () => _getShifts().first,
-    );
+  /// Receipt [idx] of [shift], derived from the two numbers alone, so the
+  /// list total and the receipt lines always agree.
+  OrderDetail _buildDetail(ShiftSummary shift, int idx) {
     final created = shift.openedAt.add(Duration(minutes: 15 * idx + 3));
     final itemCount = (idx % 3) + 1;
     final items = <OrderDetailItem>[];
     var total = 0;
     for (var j = 0; j < itemCount; j++) {
-      final price = (30 + ((idx + j) * 17 % 200)) * 100;
-      final qty = j + 1;
+      final (name, uah) = _menu[(idx * 5 + j * 3 + shift.id) % _menu.length];
+      final qty = j == 1 && idx.isEven ? 2 : 1;
+      // Every fourth first line has oat milk, a 25 UAH surcharge.
+      final withMilk = j == 0 && idx % 4 == 0;
+      final price = (uah + (withMilk ? 25 : 0)) * 100;
       total += price * qty;
       items.add(
         OrderDetailItem(
-          name: 'Товар ${j + 1}',
+          name: name,
           quantity: '$qty',
           unitPriceKopecks: price,
           lineTotalKopecks: price * qty,
           variantId: 'v$j',
-          options: j == 0
+          options: withMilk
               ? const [
                   OrderDetailOption(
-                    name: 'Опція A',
-                    priceDeltaKopecks: 500,
+                    name: 'Вівсяне',
+                    priceDeltaKopecks: 2500,
                     quantity: 1,
                   ),
                 ]
@@ -149,12 +172,13 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
         ),
       );
     }
+    final orderId = shift.id * 1000 + idx;
     final method = idx.isEven ? PaymentMethod.cash : PaymentMethod.terminal;
     final tendered = method == PaymentMethod.cash ? total + 1000 : total;
     return OrderDetail(
       orderId: orderId,
-      shiftId: shiftId,
-      status: 'paid',
+      shiftId: shift.id,
+      status: 'completed',
       createdAt: created,
       totalKopecks: total,
       items: items,
@@ -194,7 +218,7 @@ class OrderHistoryRepositoryMock implements OrderHistoryRepositoryI {
       createdAt: receipt.issuedAt,
       totalKopecks: receipt.totalKopecks,
       items: receipt.lines.map((l) {
-return OrderDetailItem(
+        return OrderDetailItem(
           name: l.name,
           quantity: l.quantity,
           unitPriceKopecks: l.unitPriceKopecks,

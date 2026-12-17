@@ -31,6 +31,8 @@ import 'package:prro/features/admin/data/mock/admin_catalog_repository_mock.dart
     as _i797;
 import 'package:prro/features/admin/data/mock/admin_outlet_repository_mock.dart'
     as _i412;
+import 'package:prro/features/admin/data/mock/admin_panel_api_mock.dart'
+    as _i952;
 import 'package:prro/features/admin/data/mock/admin_user_repository_mock.dart'
     as _i877;
 import 'package:prro/features/admin/data/mock/menu_repository_mock.dart'
@@ -150,6 +152,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i28.ShiftRepositoryI>(
       () => _i392.ShiftRepositoryMock(),
+      registerFor: {_mock},
+    );
+    gh.singleton<_i195.AdminPanelApi>(
+      () => _i952.AdminPanelApiMock(),
       registerFor: {_mock},
     );
     gh.singleton<_i330.TokenStorageI>(
@@ -280,6 +286,10 @@ extension GetItInjectableX on _i174.GetIt {
         talker: gh<_i993.Talker>(),
       ),
     );
+    gh.singleton<_i195.AdminPanelApi>(
+      () => _i195.AdminPanelApi(gh<_i787.ApiClientI>()),
+      registerFor: {_prod},
+    );
     gh.factory<_i887.FinishPendingOrderUseCase>(
       () => _i887.FinishPendingOrderUseCase(
         pendingOrderStore: gh<_i1025.PendingOrderStoreI>(),
@@ -296,9 +306,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i249.TerminalPaymentServiceI>(),
         gh<_i876.OrdersRepositoryI>(),
       ),
-    );
-    gh.singleton<_i195.AdminPanelApi>(
-      () => _i195.AdminPanelApi(gh<_i787.ApiClientI>()),
     );
     gh.factory<_i367.PayOrderUseCase>(
       () => _i367.PayOrderUseCase(

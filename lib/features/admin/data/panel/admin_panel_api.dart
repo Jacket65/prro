@@ -13,6 +13,9 @@ import 'package:prro/features/admin/data/panel/panel_models.dart';
 /// transport failure into an [ApiException] with a Ukrainian message. POSTs
 /// behind the backend's idempotency middleware get a fresh key per call: the
 /// panel never retries on its own, so one user action is one key.
+///
+/// The mock environment swaps it for `AdminPanelApiMock`.
+@Environment('prod')
 @singleton
 class AdminPanelApi {
   AdminPanelApi(this._api);
