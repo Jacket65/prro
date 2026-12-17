@@ -33,6 +33,8 @@ import 'package:prro/features/admin/data/mock/admin_outlet_repository_mock.dart'
     as _i412;
 import 'package:prro/features/admin/data/mock/admin_user_repository_mock.dart'
     as _i877;
+import 'package:prro/features/admin/data/mock/menu_repository_mock.dart'
+    as _i224;
 import 'package:prro/features/admin/data/panel/admin_panel_api.dart' as _i195;
 import 'package:prro/features/admin/data/repositories/admin_catalog_repository_impl.dart'
     as _i744;
@@ -40,12 +42,16 @@ import 'package:prro/features/admin/data/repositories/admin_outlet_repository_im
     as _i328;
 import 'package:prro/features/admin/data/repositories/admin_user_repository_impl.dart'
     as _i524;
+import 'package:prro/features/admin/data/repositories/menu_repository_impl.dart'
+    as _i965;
 import 'package:prro/features/admin/domain/repositories/admin_catalog_repository_i.dart'
     as _i617;
 import 'package:prro/features/admin/domain/repositories/admin_outlet_repository_i.dart'
     as _i310;
 import 'package:prro/features/admin/domain/repositories/admin_user_repository_i.dart'
     as _i1053;
+import 'package:prro/features/admin/domain/repositories/menu_repository_i.dart'
+    as _i262;
 import 'package:prro/features/auth/data/repositories/auth_repository.dart'
     as _i76;
 import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart'
@@ -128,6 +134,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i132.BalanceRepositoryI>(
       () => _i728.BalanceRepositoryMock(),
+      registerFor: {_mock},
+    );
+    gh.singleton<_i262.MenuRepositoryI>(
+      () => _i224.MenuRepositoryMock(),
       registerFor: {_mock},
     );
     gh.lazySingleton<_i943.PaymentRepositoryI>(
@@ -276,6 +286,10 @@ extension GetItInjectableX on _i174.GetIt {
         orderHistoryRepository: gh<_i766.OrderHistoryRepositoryI>(),
         ordersRepository: gh<_i876.OrdersRepositoryI>(),
       ),
+    );
+    gh.singleton<_i262.MenuRepositoryI>(
+      () => _i965.MenuRepositoryImpl(gh<_i787.ApiClientI>()),
+      registerFor: {_prod},
     );
     gh.factory<_i1000.TerminalPaymentHandler>(
       () => _i1000.TerminalPaymentHandler(

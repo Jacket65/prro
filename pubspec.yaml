@@ -19,6 +19,7 @@ dependencies:
   bloc_concurrency: ^0.3.0
   decimal: ^3.2.6
   dio: ^5.11.1
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
@@ -32,6 +33,7 @@ dependencies:
   material_ui: ^1.5.0
 
   meta: ^1.19.0
+  qr_flutter: ^4.1.0
   shared_preferences: ^2.5.5
   talker: ^5.1.20
   talker_bloc_logger: ^5.1.20

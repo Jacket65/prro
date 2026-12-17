@@ -10,8 +10,14 @@ import 'package:prro/core/domain/repositories/order_history_repository_i.dart';
 import 'package:prro/core/router/app_router.gr.dart';
 import 'package:prro/features/admin/data/panel/admin_panel_api.dart';
 import 'package:prro/features/admin/data/panel/panel_models.dart';
+import 'package:prro/features/admin/domain/repositories/menu_repository_i.dart';
 import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
 import 'package:prro/features/admin/presentation/panel/sections/catalog_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/menu/menu_categories_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/menu/menu_items_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/menu/menu_qr_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/menu/stop_list_section.dart';
+import 'package:prro/features/admin/presentation/panel/sections/menu/venue_section.dart';
 import 'package:prro/features/admin/presentation/panel/sections/options_section.dart';
 import 'package:prro/features/admin/presentation/panel/sections/outlets_section.dart';
 import 'package:prro/features/admin/presentation/panel/sections/overview_section.dart';
@@ -24,6 +30,19 @@ import 'package:prro/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
 
+/// A collapsible block of the sidebar that holds several sections.
+enum PanelGroup {
+  menu('Меню', Icons.menu_book_outlined);
+
+  const PanelGroup(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  List<PanelSection> get sections =>
+      PanelSection.values.where((s) => s.group == this).toList();
+}
+
 enum PanelSection {
   overview('Огляд', Icons.space_dashboard_outlined),
   outlets('Точки', Icons.storefront_outlined),
@@ -31,12 +50,28 @@ enum PanelSection {
   catalog('Каталог', Icons.local_cafe_outlined),
   stock('Склад', Icons.inventory_2_outlined),
   options('Опції', Icons.tune),
-  shifts('Зміни і чеки', Icons.receipt_long_outlined);
+  shifts('Зміни і чеки', Icons.receipt_long_outlined),
+  menuItems('Позиції', Icons.restaurant_menu, group: PanelGroup.menu),
+  menuCategories('Категорії', Icons.folder_outlined, group: PanelGroup.menu),
+  stopList(
+    'Стоп-лист',
+    Icons.do_not_disturb_on_outlined,
+    group: PanelGroup.menu,
+  ),
+  venue('Заклад', Icons.place_outlined, group: PanelGroup.menu),
+  menuQr('QR-код', Icons.qr_code_2, group: PanelGroup.menu);
 
-  const PanelSection(this.label, this.icon);
+  const PanelSection(this.label, this.icon, {this.group});
 
   final String label;
   final IconData icon;
+  final PanelGroup? group;
+
+  /// The header title: a grouped section names its group too.
+  String get title {
+    final group = this.group;
+    return group == null ? label : '${group.label} · $label';
+  }
 }
 
 /// The admin panel: a sidebar with the sections, a header with the outlet
@@ -52,6 +87,7 @@ class AdminPanelScreen extends StatelessWidget {
         RepositoryProvider(create: (_) => getIt<AdminPanelApi>()),
         RepositoryProvider(create: (_) => getIt<OrderHistoryRepositoryI>()),
         RepositoryProvider(create: (_) => getIt<OutletSession>()),
+        RepositoryProvider(create: (_) => getIt<MenuRepositoryI>()),
       ],
       child: Theme(
         data: panelTheme(Theme.of(context)),
@@ -70,6 +106,9 @@ class _AdminPanel extends StatefulWidget {
 
 class _AdminPanelState extends State<_AdminPanel> {
   PanelSection _section = PanelSection.overview;
+
+  /// The sidebar groups that are expanded.
+  final Set<PanelGroup> _openGroups = {};
   List<Outlet> _outlets = const [];
   Outlet? _outlet;
   Object? _error;
@@ -118,6 +157,17 @@ class _AdminPanelState extends State<_AdminPanel> {
         : context.read<AdminPanelApi>().currentShift(outlet.id);
   });
 
+  /// Selecting a section also opens its group, so the pick stays visible.
+  void _select(PanelSection section) => setState(() {
+    _section = section;
+    final group = section.group;
+    if (group != null) _openGroups.add(group);
+  });
+
+  void _toggleGroup(PanelGroup group) => setState(() {
+    if (!_openGroups.remove(group)) _openGroups.add(group);
+  });
+
   /// Opens the till on the outlet picked here.
   Future<void> _openTill() async {
     final outlet = _outlet;
@@ -142,8 +192,10 @@ class _AdminPanelState extends State<_AdminPanel> {
               _Sidebar(
                 compact: compact,
                 selected: _section,
+                openGroups: _openGroups,
                 user: user,
-                onSelect: (section) => setState(() => _section = section),
+                onSelect: _select,
+                onToggleGroup: _toggleGroup,
                 onLogout: () =>
                     context.read<AuthBloc>().add(const AuthLogoutRequested()),
               ),
@@ -213,6 +265,14 @@ class _AdminPanelState extends State<_AdminPanel> {
       PanelSection.stock => StockSection(key: key, outlet: outlet),
       PanelSection.options => OptionsSection(key: key, outlet: outlet),
       PanelSection.shifts => ShiftsSection(key: key, outlet: outlet),
+      PanelSection.menuItems => MenuItemsSection(key: key, outlet: outlet),
+      PanelSection.menuCategories => MenuCategoriesSection(
+        key: key,
+        outlet: outlet,
+      ),
+      PanelSection.stopList => StopListSection(key: key, outlet: outlet),
+      PanelSection.venue => VenueSection(key: key, outlet: outlet),
+      PanelSection.menuQr => MenuQrSection(key: key, outlet: outlet),
       PanelSection.outlets => const SizedBox.shrink(),
     };
   }
@@ -222,16 +282,70 @@ class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.compact,
     required this.selected,
+    required this.openGroups,
     required this.user,
     required this.onSelect,
+    required this.onToggleGroup,
     required this.onLogout,
   });
 
   final bool compact;
   final PanelSection selected;
+  final Set<PanelGroup> openGroups;
   final AuthUser? user;
   final ValueChanged<PanelSection> onSelect;
+  final ValueChanged<PanelGroup> onToggleGroup;
   final VoidCallback onLogout;
+
+  /// Ungrouped sections in order; a group is drawn where its first section
+  /// stands, followed by its sections when it is open.
+  List<Widget> _items() {
+    final items = <Widget>[];
+    final drawn = <PanelGroup>{};
+    for (final section in PanelSection.values) {
+      final group = section.group;
+      if (group == null) {
+        items.add(
+          _NavItem(
+            label: section.label,
+            icon: section.icon,
+            compact: compact,
+            selected: section == selected,
+            onTap: () => onSelect(section),
+          ),
+        );
+        continue;
+      }
+      if (!drawn.add(group)) continue;
+      final open = openGroups.contains(group);
+      items.add(
+        _NavItem(
+          label: group.label,
+          icon: group.icon,
+          compact: compact,
+          // A closed group lights up when it hides the selected section.
+          selected: !open && selected.group == group,
+          expanded: open,
+          onTap: () => onToggleGroup(group),
+        ),
+      );
+      if (open) {
+        for (final child in group.sections) {
+          items.add(
+            _NavItem(
+              label: child.label,
+              icon: child.icon,
+              compact: compact,
+              nested: true,
+              selected: child == selected,
+              onTap: () => onSelect(child),
+            ),
+          );
+        }
+      }
+    }
+    return items;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -292,14 +406,9 @@ class _Sidebar extends StatelessWidget {
                 ],
               ),
             ),
-            for (final section in PanelSection.values)
-              _NavItem(
-                section: section,
-                compact: compact,
-                selected: section == selected,
-                onTap: () => onSelect(section),
-              ),
-            const Spacer(),
+            Expanded(
+              child: ListView(padding: EdgeInsets.zero, children: _items()),
+            ),
             const Divider(color: Color(0x22FFFFFF)),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -355,22 +464,34 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
+/// One sidebar row: a section, or a group header when [expanded] is set (it
+/// then shows a chevron). A [nested] row is a group's section: indented in the
+/// wide sidebar, a smaller icon in the compact rail.
 class _NavItem extends StatelessWidget {
   const _NavItem({
-    required this.section,
+    required this.label,
+    required this.icon,
     required this.compact,
     required this.selected,
     required this.onTap,
+    this.nested = false,
+    this.expanded,
   });
 
-  final PanelSection section;
+  final String label;
+  final IconData icon;
   final bool compact;
   final bool selected;
   final VoidCallback onTap;
+  final bool nested;
+
+  /// Non-null for a group header: whether the group is open.
+  final bool? expanded;
 
   @override
   Widget build(BuildContext context) {
     final color = selected ? Colors.white : PanelColors.sidebarMuted;
+    final expanded = this.expanded;
     final item = Material(
       color: selected
           ? PanelColors.accent.withValues(alpha: 0.22)
@@ -380,9 +501,11 @@ class _NavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 0 : 12,
-            vertical: 9,
+          padding: EdgeInsets.fromLTRB(
+            compact ? 0 : (nested ? 30 : 12),
+            nested ? 7 : 9,
+            compact ? 0 : (expanded == null ? 12 : 6),
+            nested ? 7 : 9,
           ),
           child: Row(
             mainAxisAlignment: compact
@@ -390,22 +513,35 @@ class _NavItem extends StatelessWidget {
                 : MainAxisAlignment.start,
             children: [
               Icon(
-                section.icon,
-                size: 20,
+                icon,
+                size: nested ? 18 : 20,
                 color: selected ? const Color(0xFF5FD3C2) : color,
               ),
+              if (compact && expanded != null)
+                Icon(
+                  expanded ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                  size: 16,
+                  color: PanelColors.sidebarMuted,
+                ),
               if (!compact) ...[
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    section.label,
+                    label,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: color,
+                      fontSize: nested ? 13.5 : null,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),
+                if (expanded != null)
+                  Icon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                    color: PanelColors.sidebarMuted,
+                  ),
               ],
             ],
           ),
@@ -414,7 +550,7 @@ class _NavItem extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: compact ? Tooltip(message: section.label, child: item) : item,
+      child: compact ? Tooltip(message: label, child: item) : item,
     );
   }
 }
@@ -449,7 +585,7 @@ class _Header extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              section.label,
+              section.title,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 18,
