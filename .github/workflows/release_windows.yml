@@ -1,8 +1,9 @@
 name: Windows release
 
-# A tag like v1.0.0 builds the Windows app and attaches it to the GitHub
-# release of that tag. Flutter cannot cross-compile for Windows, so this is
-# the only place the Windows build is made.
+# A tag like v1.0.0 builds the Windows app twice, once against the real
+# backend and once with mock data, and attaches both to the GitHub release of
+# that tag. Flutter cannot cross-compile for Windows, so this is the only
+# place the Windows build is made.
 on:
   push:
     tags: ["v*"]
@@ -14,6 +15,24 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+
+    strategy:
+      matrix:
+        include:
+          - backend: real
+            zip: prro-windows-x64.zip
+            defines: >-
+              --dart-define=BACKEND_TYPE=real
+              --dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1
+          # Runs without a server: every repository is the in-memory mock.
+          # A release mock build is refused at startup unless
+          # ALLOW_MOCK_RELEASE is set, and the URL define is still required.
+          - backend: mock
+            zip: prro-windows-x64-mock.zip
+            defines: >-
+              --dart-define=BACKEND_TYPE=mock
+              --dart-define=ALLOW_MOCK_RELEASE=true
+              --dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1
 
     steps:
       - name: Checkout code
@@ -31,11 +50,8 @@ jobs:
       - name: Run build_runner
         run: dart run build_runner build
 
-      - name: Build Windows app (real backend)
-        run: >
-          flutter build windows --release
-          --dart-define=BACKEND_TYPE=real
-          --dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1
+      - name: Build Windows app (${{ matrix.backend }} backend)
+        run: flutter build windows --release ${{ matrix.defines }}
 
       # Without these the app does not start on a Windows 10 machine that has
       # no Visual C++ redistributable installed.
@@ -51,18 +67,44 @@ jobs:
         shell: pwsh
         run: >
           Compress-Archive -Path build\windows\x64\runner\Release\*
-          -DestinationPath prro-windows-x64.zip
+          -DestinationPath ${{ matrix.zip }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
-          name: prro-windows-x64
-          path: prro-windows-x64.zip
+          name: prro-windows-x64-${{ matrix.backend }}
+          path: ${{ matrix.zip }}
+
+  # One job publishes both zips, so the two builds never race to create the
+  # same release.
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download both builds
+        uses: actions/download-artifact@v6
+        with:
+          pattern: prro-windows-x64-*
+          merge-multiple: true
 
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: prro-windows-x64.zip
+          files: |
+            prro-windows-x64.zip
+            prro-windows-x64-mock.zip
           prerelease: true
           generate_release_notes: true
+          body: |
+            ## Windows 10/11 (x64)
+
+            | Файл | Версія | Сервер |
+            |---|---|---|
+            | `prro-windows-x64.zip` | ${{ github.ref_name }} | справжній, `pos.coffeebeans.space` |
+            | `prro-windows-x64-mock.zip` | ${{ github.ref_name }}-mock | не потрібен, тестові дані в пам'яті |
+
+            Розпакуйте архів і запустіть `prro.exe`. Встановлювати нічого не треба.
+
+            У версії `-mock` дані живуть лише до закриття програми. Вхід: `cashier` / `cashier123`, для адмінки `admin` / `admin123`.
