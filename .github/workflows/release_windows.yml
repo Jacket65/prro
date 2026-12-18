@@ -1,0 +1,68 @@
+name: Windows release
+
+# A tag like v1.0.0 builds the Windows app and attaches it to the GitHub
+# release of that tag. Flutter cannot cross-compile for Windows, so this is
+# the only place the Windows build is made.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.5"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run build_runner
+        run: dart run build_runner build
+
+      - name: Build Windows app (real backend)
+        run: >
+          flutter build windows --release
+          --dart-define=BACKEND_TYPE=real
+          --dart-define=API_BASE_URL=https://pos.coffeebeans.space/api/v1
+
+      # Without these the app does not start on a Windows 10 machine that has
+      # no Visual C++ redistributable installed.
+      - name: Bundle the Visual C++ runtime
+        shell: pwsh
+        run: |
+          $out = "build\windows\x64\runner\Release"
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "C:\Windows\System32\$dll" $out
+          }
+
+      - name: Zip the app
+        shell: pwsh
+        run: >
+          Compress-Archive -Path build\windows\x64\runner\Release\*
+          -DestinationPath prro-windows-x64.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: prro-windows-x64
+          path: prro-windows-x64.zip
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: prro-windows-x64.zip
+          prerelease: true
+          generate_release_notes: true
