@@ -124,6 +124,11 @@ class _MenuProductDialogState extends State<MenuProductDialog> {
     }
   }
 
+  void _moveVariant(int from, int to) => setState(() {
+    final item = _variants.removeAt(from);
+    _variants.insert(to, item);
+  });
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -141,8 +146,8 @@ class _MenuProductDialogState extends State<MenuProductDialog> {
             labelText: 'Назва (${_locale.short})',
             hintText: _locale.isDefault ? product.posName : null,
             helperText: _locale.isDefault
-                ? 'Порожня — як у касі: «${product.posName}»'
-                : 'Порожня — українська',
+                ? 'Якщо порожньо, як у касі: «${product.posName}»'
+                : 'Якщо порожньо, українською',
           ),
         ),
         const SizedBox(height: 8),
@@ -164,8 +169,9 @@ class _MenuProductDialogState extends State<MenuProductDialog> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Назву й ціну веде каса (розділ «Каталог»). Тут — підпис у меню, '
-          'об’єм і наявність. Перетягніть, щоб змінити порядок.',
+          'Назву й ціну веде каса (розділ «Каталог»). Тут задаються підпис '
+          'у меню, об’єм і наявність. Порядок змінюється перетягуванням за '
+          'ручку або Alt+↑ / Alt+↓.',
           style: TextStyle(fontSize: 12, color: PanelColors.muted),
         ),
         const SizedBox(height: 8),
@@ -183,15 +189,14 @@ class _MenuProductDialogState extends State<MenuProductDialog> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            onReorderItem: (from, to) => setState(() {
-              final item = _variants.removeAt(from);
-              _variants.insert(to, item);
-            }),
+            onReorderItem: _moveVariant,
             children: [
               for (final (index, v) in _variants.indexed)
                 _VariantRow(
                   key: ValueKey(v.variantId),
                   index: index,
+                  count: _variants.length,
+                  onMove: _moveVariant,
                   variant: v,
                   locale: _locale,
                   label: _labels[v.variantId]!,
@@ -355,6 +360,8 @@ class _MenuProductDialogState extends State<MenuProductDialog> {
 class _VariantRow extends StatelessWidget {
   const _VariantRow({
     required this.index,
+    required this.count,
+    required this.onMove,
     required this.variant,
     required this.locale,
     required this.label,
@@ -365,6 +372,8 @@ class _VariantRow extends StatelessWidget {
   });
 
   final int index;
+  final int count;
+  final void Function(int from, int to) onMove;
   final MenuVariant variant;
   final MenuLocale locale;
   final LocalizedControllers label;
@@ -381,12 +390,11 @@ class _VariantRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ReorderableDragStartListener(
+            ReorderHandle(
               index: index,
-              child: const Padding(
-                padding: EdgeInsets.all(8),
-                child: Icon(Icons.drag_indicator, color: PanelColors.muted),
-              ),
+              count: count,
+              label: variant.posName,
+              onMove: onMove,
             ),
             Expanded(
               child: Column(
@@ -448,7 +456,11 @@ class _VariantRow extends StatelessWidget {
             const SizedBox(width: 8),
             Column(
               children: [
-                Switch(value: available, onChanged: onAvailable),
+                LabeledSwitch(
+                  label: 'В наявності: ${variant.posName}',
+                  value: available,
+                  onChanged: onAvailable,
+                ),
                 Text(
                   available ? 'є' : 'немає',
                   style: TextStyle(

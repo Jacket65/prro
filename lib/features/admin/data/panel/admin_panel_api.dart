@@ -148,10 +148,20 @@ class AdminPanelApi {
   /// Replaces the whole recipe; an empty list clears it.
   Future<void> replaceRecipe(int variantId, List<RecipeLine> lines) =>
       dioGuard(() async {
-        await _api.put(
+        final response = await _api.put(
           '/variants/$variantId/recipe',
           data: [for (final line in lines) line.toJson()],
         );
+        // Backend defect B1: the handler is a stub that answers
+        // `200 {"data": null}` and stores nothing. Reporting that as a success
+        // would tell the admin the recipe was saved when it was not.
+        if (unwrapData(response.data) == null) {
+          throw ApiException(
+            'Сервер не зберіг рецепт.',
+            code: 'internal_error',
+            statusCode: response.statusCode,
+          );
+        }
       });
 
   Future<List<OptionGroup>> variantOptions(int variantId) =>

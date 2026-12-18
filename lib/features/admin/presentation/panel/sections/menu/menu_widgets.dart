@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/features/admin/data/models/menu.dart';
@@ -246,7 +248,7 @@ class OpenMenuButton extends StatelessWidget {
 
 /// "65 / 75 ₴": the variants' prices in menu order, one currency sign.
 String menuPrices(MenuProduct product) {
-  if (product.variants.isEmpty) return '—';
+  if (product.variants.isEmpty) return 'без ціни';
   final prices = product.variants.map((v) {
     final text = v.price.toStringAsFixed(2);
     return text.endsWith('.00') ? text.substring(0, text.length - 3) : text;
@@ -331,4 +333,93 @@ String? validateSlug(String? value) {
     return 'Лише латиниця, цифри й дефіс між ними';
   }
   return null;
+}
+
+/// The drag handle of a reorderable row, which also moves the row from the
+/// keyboard: Tab to it, then Alt+↑ / Alt+↓. Screen readers get the same two
+/// moves as custom actions. [onMove] takes the row's final index, as
+/// `ReorderableListView.onReorderItem` does.
+class ReorderHandle extends StatefulWidget {
+  const ReorderHandle({
+    required this.index,
+    required this.count,
+    required this.label,
+    required this.onMove,
+    super.key,
+  });
+
+  final int index;
+  final int count;
+
+  /// What the row is, for the handle's accessible name.
+  final String label;
+  final void Function(int from, int to) onMove;
+
+  @override
+  State<ReorderHandle> createState() => _ReorderHandleState();
+}
+
+class _MoveIntent extends Intent {
+  const _MoveIntent(this.delta);
+
+  final int delta;
+}
+
+class _ReorderHandleState extends State<ReorderHandle> {
+  bool _focused = false;
+
+  void _move(int delta) {
+    final to = widget.index + delta;
+    if (to < 0 || to >= widget.count) return;
+    widget.onMove(widget.index, to);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canUp = widget.index > 0;
+    final canDown = widget.index < widget.count - 1;
+    return Semantics(
+      label: 'Порядок: ${widget.label}',
+      customSemanticsActions: {
+        if (canUp) const CustomSemanticsAction(label: 'Вгору'): () => _move(-1),
+        if (canDown) const CustomSemanticsAction(label: 'Вниз'): () => _move(1),
+      },
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.grab,
+        onShowFocusHighlight: (on) => setState(() => _focused = on),
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): _MoveIntent(
+            -1,
+          ),
+          SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): _MoveIntent(
+            1,
+          ),
+        },
+        actions: {
+          _MoveIntent: CallbackAction<_MoveIntent>(
+            onInvoke: (intent) => _move(intent.delta),
+          ),
+        },
+        child: Tooltip(
+          message: 'Перетягніть або Alt+↑ / Alt+↓',
+          waitDuration: const Duration(milliseconds: 600),
+          child: ReorderableDragStartListener(
+            index: widget.index,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: _focused ? PanelColors.accent : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: const Icon(Icons.drag_indicator, color: PanelColors.muted),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

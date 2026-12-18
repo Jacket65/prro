@@ -1,10 +1,21 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/core/network/api_exception.dart';
 import 'package:prro/features/admin/data/panel/admin_panel_api.dart';
 import 'package:prro/features/admin/data/panel/panel_models.dart';
 import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
 import 'package:prro/features/admin/presentation/panel/widgets/panel_dialogs.dart';
 import 'package:prro/features/admin/presentation/panel/widgets/panel_widgets.dart';
+
+/// Backend defect B2: editing or deleting a user always fails with a 400 that
+/// carries neither a code nor a message, so the panel names the cause itself.
+String? _describeStaffChange(Object error) =>
+    error is ApiException &&
+        error.statusCode == 400 &&
+        (error.code ?? '').isEmpty
+    ? 'Сервер поки не приймає зміну й видалення працівників. '
+          'Додати нового працівника можна.'
+    : null;
 
 /// The outlet's people. Managers see the list; only an admin may change it.
 class StaffSection extends StatefulWidget {
@@ -48,6 +59,7 @@ class _StaffSectionState extends State<StaffSection> {
       context,
       () => api.deleteStaff(widget.outlet.id, member.id),
       success: 'Працівника видалено',
+      describe: _describeStaffChange,
     );
     if (ok) _reload();
   }
@@ -216,6 +228,7 @@ class _StaffDialogState extends State<_StaffDialog> {
               password: _password.text,
             ),
       success: _isNew ? 'Працівника додано' : 'Зміни збережено',
+      describe: _isNew ? null : _describeStaffChange,
     );
     if (!mounted) return;
     setState(() => _busy = false);

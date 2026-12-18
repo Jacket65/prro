@@ -1,30 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The admin panel's palette: espresso for the sidebar and the main buttons,
-/// a warm light canvas, and one unexpected colour, a deep mint, for whatever
-/// is selected, focused or worth a glance (the numbers). Kept apart from the
-/// app theme so the till's look does not change.
+/// The admin panel's palette (see DESIGN.md), the same family as the till:
+/// graphite for the sidebar and the main buttons, a neutral grey canvas, and
+/// one colour, green, for whatever is selected, focused or worth a glance
+/// (the numbers). Kept apart
+/// from the app theme so the till's look does not change.
+///
+/// Every text colour here clears WCAG AA (4.5:1) on white, on [canvas] and on
+/// its own 12% tint, which is what a `Pill` draws.
 abstract final class PanelColors {
-  static const sidebar = Color(0xFF241813);
-  static const sidebarText = Color(0xFFEDE3DC);
-  static const sidebarMuted = Color(0xFF9C8A80);
-  static const accent = Color(0xFF0F8A7A);
-  static const accentSoft = Color(0xFFE2F2EF);
+  static const sidebar = Color(0xFF262B33);
+  static const sidebarText = Color(0xFFE9ECEF);
+  static const sidebarMuted = Color(0xFF9AA3AE);
+  static const accent = Color(0xFF00704C);
+  static const accentSoft = Color(0xFFE0F2EA);
 
-  static const canvas = Color(0xFFF5F2EF);
+  static const canvas = Color(0xFFF3F4F6);
   static const card = Color(0xFFFFFFFF);
-  static const border = Color(0xFFE8E1DB);
-  static const text = Color(0xFF241813);
-  static const muted = Color(0xFF7A6A60);
-  static const primary = Color(0xFF3A2A22);
+  static const border = Color(0xFFDDE1E6);
+  static const text = Color(0xFF1F2328);
+  static const muted = Color(0xFF5B6470);
+  static const primary = Color(0xFF2F3640);
 
-  static const success = Color(0xFF2E7D32);
-  static const warning = Color(0xFFB26A00);
+  static const success = Color(0xFF276A2B);
+  static const warning = Color(0xFF8A5300);
   static const danger = Color(0xFFB3261E);
 }
 
 /// The app theme, restyled for the panel: compact white surfaces, filled
-/// inputs, espresso buttons, mint focus and selection, and tabular figures so
+/// inputs, graphite buttons, green focus and selection, and tabular figures so
 /// columns of money line up.
 ThemeData panelTheme(ThemeData base) {
   final scheme = base.colorScheme.copyWith(
@@ -33,6 +37,13 @@ ThemeData panelTheme(ThemeData base) {
     primaryContainer: PanelColors.accentSoft,
     onPrimaryContainer: PanelColors.text,
     secondary: PanelColors.accent,
+    onSecondary: Colors.white,
+    // The app theme underneath is brown; every role a panel widget can
+    // reach (segmented buttons, chips, menus) is set here so none leaks.
+    secondaryContainer: PanelColors.accentSoft,
+    onSecondaryContainer: PanelColors.text,
+    tertiary: PanelColors.accent,
+    surfaceContainerHighest: PanelColors.canvas,
     surface: PanelColors.card,
     onSurface: PanelColors.text,
     onSurfaceVariant: PanelColors.muted,
@@ -42,7 +53,8 @@ ThemeData panelTheme(ThemeData base) {
   );
   final radius = BorderRadius.circular(8);
   return base.copyWith(
-    visualDensity: VisualDensity.compact,
+    // Compact only where a mouse drives it; touch keeps 48 px targets.
+    visualDensity: VisualDensity.adaptivePlatformDensity,
     textTheme: base.textTheme.apply(
       bodyColor: PanelColors.text,
       displayColor: PanelColors.text,
@@ -79,7 +91,7 @@ ThemeData panelTheme(ThemeData base) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xFFFAF7F4),
+      fillColor: const Color(0xFFF7F8FA),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: OutlineInputBorder(

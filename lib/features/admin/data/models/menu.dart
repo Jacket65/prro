@@ -369,6 +369,7 @@ class Venue {
     this.googleSiteVerification,
     this.coverUrl,
     this.publicUrl,
+    this.multiOutlet = false,
   });
 
   factory Venue.fromJson(Map<String, dynamic> json) {
@@ -401,10 +402,13 @@ class Venue {
       googleSiteVerification: _nullableText(json['google_site_verification']),
       coverUrl: _nullableText(json['cover_url']),
       publicUrl: _nullableText(json['public_url']),
+      multiOutlet: boolOrFalse(json['multi_outlet']),
     );
   }
 
-  /// The outlet's path on the public menu (`/<slug>`).
+  /// The outlet's path on the box's menu domain
+  /// (`<brand>.svoyakasa.com.ua/<slug>`). Required for every outlet, so it
+  /// always exists; it is only in the address while [multiOutlet] is true.
   final String slug;
   final String name;
   final LocalizedText description;
@@ -431,14 +435,20 @@ class Venue {
   /// The Open Graph cover; it has its own upload route.
   final String? coverUrl;
 
-  /// The public menu's address, derived by the backend; read-only.
+  /// The public menu's address, built by the backend from the box's domain:
+  /// the bare domain for a single outlet, `/<slug>` added when there are
+  /// several. Read-only.
   final String? publicUrl;
+
+  /// The box has more than one outlet, so the domain's root lists them and
+  /// each menu lives under its [slug]. Read-only.
+  final bool multiOutlet;
 
   DayHours hoursOf(Weekday day) =>
       openingHours[day] ?? const DayHours(closed: true);
 
-  /// `PUT /retail-outlets/{id}/menu/venue`. The cover and the public URL are
-  /// not part of it.
+  /// `PUT /retail-outlets/{id}/menu/venue`. The cover, the public URL and
+  /// [multiOutlet] are not part of it.
   Map<String, dynamic> toJson() => {
     'slug': slug,
     'name': name,

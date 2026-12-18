@@ -183,6 +183,10 @@ class _RecipeDialogState extends State<RecipeDialog> {
   String? _error;
   bool _busy = false;
 
+  /// Saving stays off until the current recipe is on screen: after a failed
+  /// load the rows are empty, and saving them would wipe the recipe.
+  bool _loaded = false;
+
   Future<StockRefs> _load() async {
     final api = context.read<AdminPanelApi>();
     final (refs, recipe) = await (
@@ -193,6 +197,7 @@ class _RecipeDialogState extends State<RecipeDialog> {
       for (final line in recipe)
         EditableLine(ingredientId: line.ingredientId, quantity: line.quantity),
     ]);
+    if (mounted) setState(() => _loaded = true);
     return refs;
   }
 
@@ -226,7 +231,7 @@ class _RecipeDialogState extends State<RecipeDialog> {
       title: 'Рецепт · ${widget.variant.name}',
       width: 560,
       busy: _busy,
-      onSubmit: _submit,
+      onSubmit: _loaded ? _submit : null,
       children: [
         const Text(
           'Скільки інгредієнтів списується зі складу за одну продану '
@@ -281,10 +286,6 @@ class _VariantOptionsDialogState extends State<VariantOptionsDialog> {
   }
 
   Future<void> _submit() async {
-    if (_picked.isEmpty) {
-      Navigator.of(context).pop(false);
-      return;
-    }
     final api = context.read<AdminPanelApi>();
     setState(() => _busy = true);
     final ok = await runAction(
@@ -304,7 +305,8 @@ class _VariantOptionsDialogState extends State<VariantOptionsDialog> {
       width: 560,
       busy: _busy,
       submitLabel: 'Прикріпити обрані',
-      onSubmit: _submit,
+      // Nothing ticked means nothing to attach: the button waits for a pick.
+      onSubmit: _picked.isEmpty ? null : _submit,
       children: [
         FutureBuilder<(List<OptionGroup>, List<OptionGroup>)>(
           future: _data,

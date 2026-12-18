@@ -74,7 +74,7 @@ class _OptionsSectionState extends State<OptionsSection> {
                     ? const EmptyState(
                         icon: Icons.tune,
                         text:
-                            'Груп опцій ще немає. Група — це вибір на касі: '
+                            'Груп опцій ще немає. Група означає вибір на касі: '
                             'молоко, сироп, додатки.',
                       )
                     : PanelTable(
@@ -236,7 +236,7 @@ class _GroupDialogState extends State<_GroupDialog> {
           subtitle: const Text('Каса не продасть напій без вибору з групи'),
         ),
         const Text(
-          'Опції (зірочка — обрана за замовчуванням)',
+          'Опції (зірочкою позначено вибір за замовчуванням)',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         for (final (index, row) in _options.indexed)
@@ -256,7 +256,7 @@ class _GroupDialogState extends State<_GroupDialog> {
                 flex: 3,
                 child: TextFormField(
                   controller: row.name,
-                  decoration: const InputDecoration(hintText: 'Назва опції'),
+                  decoration: const InputDecoration(labelText: 'Назва опції'),
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Вкажіть назву' : null,
                 ),
@@ -270,6 +270,7 @@ class _GroupDialogState extends State<_GroupDialog> {
                     decimal: true,
                   ),
                   decoration: const InputDecoration(
+                    labelText: 'Доплата',
                     prefixText: '+ ',
                     suffixText: '₴',
                   ),

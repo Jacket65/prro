@@ -92,7 +92,8 @@ class _MenuCategoriesSectionState extends State<MenuCategoriesSection>
               ),
               const SizedBox(height: 4),
               const Text(
-                'Перетягніть, щоб змінити порядок у меню. Нові категорії '
+                'Перетягніть за ручку (або Alt+↑ / Alt+↓), щоб змінити '
+                'порядок у меню. Нові категорії '
                 'створюються в «Каталозі».',
                 style: TextStyle(fontSize: 12, color: PanelColors.muted),
               ),
@@ -112,6 +113,9 @@ class _MenuCategoriesSectionState extends State<MenuCategoriesSection>
                             _CategoryRow(
                               key: ValueKey(c.categoryId),
                               index: index,
+                              count: categories.length,
+                              onMove: (from, to) =>
+                                  _reorder(categories, from, to),
                               category: c,
                               onTap: () => _edit(c, enabled),
                               onVisible: (v) =>
@@ -131,6 +135,8 @@ class _MenuCategoriesSectionState extends State<MenuCategoriesSection>
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     required this.index,
+    required this.count,
+    required this.onMove,
     required this.category,
     required this.onTap,
     required this.onVisible,
@@ -138,6 +144,8 @@ class _CategoryRow extends StatelessWidget {
   });
 
   final int index;
+  final int count;
+  final void Function(int from, int to) onMove;
   final MenuCategory category;
   final VoidCallback onTap;
   final ValueChanged<bool> onVisible;
@@ -154,46 +162,57 @@ class _CategoryRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
             children: [
-              ReorderableDragStartListener(
+              ReorderHandle(
                 index: index,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: Icon(Icons.drag_indicator, color: PanelColors.muted),
-                ),
+                count: count,
+                label: category.title,
+                onMove: onMove,
               ),
               const SizedBox(width: 4),
+              // A hidden category says so in words and in a muted title, not
+              // through transparency, which would drop the text below AA.
               Expanded(
-                child: Opacity(
-                  opacity: category.isVisible ? 1 : 0.55,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category.title,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: category.isVisible
+                            ? PanelColors.text
+                            : PanelColors.muted,
                       ),
-                      Text(
-                        [
-                          '#${category.slug.isEmpty ? '—' : category.slug}',
-                          '${category.products.length} поз.',
-                          if (renamed) 'у касі: ${category.posName}',
-                        ].join(' · '),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: PanelColors.muted,
-                        ),
+                    ),
+                    Text(
+                      [
+                        if (!category.isVisible) 'прихована',
+                        if (category.slug.isEmpty)
+                          'без якоря'
+                        else
+                          '#${category.slug}',
+                        '${category.products.length} поз.',
+                        if (renamed) 'у касі: ${category.posName}',
+                      ].join(' · '),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: PanelColors.muted,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               Tooltip(
                 message: category.isVisible
                     ? 'Показується в меню'
                     : 'Приховано з меню',
-                child: Switch(value: category.isVisible, onChanged: onVisible),
+                child: LabeledSwitch(
+                  label: 'Показувати в меню: ${category.title}',
+                  value: category.isVisible,
+                  onChanged: onVisible,
+                ),
               ),
               IconButton(
                 tooltip: 'Редагувати',
@@ -296,8 +315,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
             labelText: 'Назва (${_locale.short})',
             hintText: _locale.isDefault ? category.posName : null,
             helperText: _locale.isDefault
-                ? 'Порожня — як у касі: «${category.posName}»'
-                : 'Порожня — українська',
+                ? 'Якщо порожньо, як у касі: «${category.posName}»'
+                : 'Якщо порожньо, українською',
           ),
         ),
         TextFormField(

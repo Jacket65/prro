@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prro/features/admin/presentation/panel/panel_theme.dart';
 
 /// Runs a backend action and reports the outcome in a snackbar. Returns
-/// whether it succeeded, so the caller knows to reload its data.
+/// whether it succeeded, so the caller knows to reload its data. [describe]
+/// replaces the default error text for failures the caller can explain
+/// better than the server does.
 Future<bool> runAction(
   BuildContext context,
   Future<void> Function() action, {
   String? success,
+  String? Function(Object error)? describe,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -19,7 +22,7 @@ Future<bool> runAction(
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: PanelColors.danger,
-        content: Text('Помилка: $e'),
+        content: Text(describe?.call(e) ?? 'Помилка: $e'),
       ),
     );
     return false;
@@ -133,7 +136,9 @@ class FormDialog extends StatelessWidget {
 
   final String title;
   final List<Widget> children;
-  final VoidCallback onSubmit;
+
+  /// `null` disables the submit button: there is nothing (valid) to send.
+  final VoidCallback? onSubmit;
   final GlobalKey<FormState>? formKey;
   final String submitLabel;
   final double width;
@@ -167,7 +172,7 @@ class FormDialog extends StatelessWidget {
           child: const Text('Скасувати'),
         ),
         FilledButton(
-          onPressed: busy ? null : onSubmit,
+          onPressed: busy || onSubmit == null ? null : onSubmit,
           child: busy
               ? const SizedBox(
                   width: 18,

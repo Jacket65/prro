@@ -11,12 +11,21 @@ const double kSplitWidth = 900;
 EdgeInsets sectionPadding(double width) =>
     EdgeInsets.all(width < kSplitWidth ? 12 : 20);
 
+/// Below this window width (a phone) the sidebar moves into a drawer and the
+/// header takes two rows.
+const double kPhoneWidth = 600;
+
 /// [sectionPadding] for a section that has no [LayoutBuilder] of its own:
-/// the content width is the window minus the sidebar (a 76 px rail below
-/// 1100 px, 248 px above).
+/// the content width is the window minus the sidebar (none on a phone, a
+/// 76 px rail below 1100 px, 248 px above).
 EdgeInsets sectionPaddingOf(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
-  return sectionPadding(width - (width < 1100 ? 76 : 248));
+  final sidebar = width < kPhoneWidth
+      ? 0
+      : width < 1100
+      ? 76
+      : 248;
+  return sectionPadding(width - sidebar);
 }
 
 /// Parses a user-typed decimal, accepting a comma as the separator.
@@ -68,8 +77,31 @@ class SectionHeader extends StatelessWidget {
   /// Shows a back arrow before the title (single-column mode).
   final VoidCallback? onBack;
 
+  /// Below this width the actions move to their own row under the title,
+  /// so two labelled buttons never squeeze it out (a phone).
+  static const double _stackWidth = 420;
+
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            actions.isNotEmpty && constraints.maxWidth < _stackWidth;
+        final row = _row(withActions: !stacked);
+        if (!stacked) return row;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            row,
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: actions),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _row({required bool withActions}) {
     return Row(
       children: [
         if (onBack != null)
@@ -110,10 +142,11 @@ class SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        for (final (index, action) in actions.indexed) ...[
-          if (index > 0) const SizedBox(width: 8),
-          action,
-        ],
+        if (withActions)
+          for (final (index, action) in actions.indexed) ...[
+            if (index > 0) const SizedBox(width: 8),
+            action,
+          ],
       ],
     );
   }
@@ -136,6 +169,8 @@ class Pill extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
@@ -357,7 +392,9 @@ class PanelTable extends StatelessWidget {
   final bool shrinkWrap;
 
   Widget _row(List<Widget> cells, {Widget? end, VoidCallback? onTap}) {
-    final row = Padding(
+    final row = Container(
+      // A row that does something keeps a 44 px touch target.
+      constraints: BoxConstraints(minHeight: onTap == null ? 0 : 44),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Row(
         children: [
@@ -453,7 +490,8 @@ class PaneTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
-          child: Padding(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.fromLTRB(10, 7, 2, 7),
             child: Row(
               children: [
@@ -487,6 +525,32 @@ class PaneTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A [Switch] with a name a screen reader announces ("Показувати в меню:
+/// Лате, увімкнено"), not just "switch, on". The name is not drawn: the row
+/// around the switch already shows it.
+class LabeledSwitch extends StatelessWidget {
+  const LabeledSwitch({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: Switch(value: value, onChanged: onChanged),
       ),
     );
   }

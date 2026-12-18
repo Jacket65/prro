@@ -332,6 +332,7 @@ class _CatalogSectionState extends State<CatalogSection> {
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searching
                   ? IconButton(
+                      tooltip: 'Очистити пошук',
                       icon: const Icon(Icons.close),
                       onPressed: () {
                         _search.clear();

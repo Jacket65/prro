@@ -237,7 +237,7 @@ class _OverviewSectionState extends State<OverviewSection> {
         final loading = snapshot.connectionState != ConnectionState.done;
         final prefix = sales != null && sales.truncated ? '≥ ' : '';
         String show(String Function(_Sales s) value) => snapshot.hasError
-            ? '—'
+            ? 'н/д'
             : sales == null || loading
             ? '…'
             : value(sales);
@@ -330,7 +330,7 @@ class _OverviewSectionState extends State<OverviewSection> {
                     Tooltip(
                       message:
                           'За останніми ${sales.topFrom} чеками періоду: '
-                          'кожен чек — окремий запит до сервера',
+                          'кожен чек вимагає окремого запиту до сервера',
                       child: const Icon(
                         Icons.info_outline,
                         size: 18,

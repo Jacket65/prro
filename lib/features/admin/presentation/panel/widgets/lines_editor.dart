@@ -78,7 +78,7 @@ class LinesEditor extends StatelessWidget {
                   child: DropdownButtonFormField<int>(
                     initialValue: line.ingredientId,
                     isExpanded: true,
-                    hint: const Text('Інгредієнт'),
+                    decoration: const InputDecoration(labelText: 'Інгредієнт'),
                     items: [
                       for (final i in ingredients)
                         DropdownMenuItem(
@@ -101,7 +101,7 @@ class LinesEditor extends StatelessWidget {
                       decimal: true,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Кількість',
+                      labelText: 'Кількість',
                       suffixText: units[byId[line.ingredientId]?.unitId] ?? '',
                     ),
                   ),

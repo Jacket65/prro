@@ -92,6 +92,31 @@ class _StockSectionState extends State<StockSection> {
     );
   }
 
+  /// An empty stock, an empty "running out" filter and a search with no
+  /// match are three different answers.
+  Widget _emptyState(StockRefs refs) {
+    if (refs.ingredients.isEmpty) {
+      return EmptyState(
+        icon: Icons.inventory_2_outlined,
+        text:
+            'На складі ще немає інгредієнтів. Додайте перший, щоб вести '
+            'залишки й рецепти.',
+        action: FilledButton.icon(
+          onPressed: () => _edit(refs),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Додати інгредієнт'),
+        ),
+      );
+    }
+    if (_onlyLow && _filter.trim().isEmpty) {
+      return const EmptyState(
+        icon: Icons.check_circle_outline,
+        text: 'Усі залишки вище порога',
+      );
+    }
+    return const EmptyState(icon: Icons.search_off, text: 'Нічого не знайдено');
+  }
+
   Widget _table(
     StockRefs refs,
     List<Ingredient> rows,
@@ -155,10 +180,7 @@ class _StockSectionState extends State<StockSection> {
             const Divider(),
             Expanded(
               child: rows.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.inventory_2_outlined,
-                      text: 'Нічого не знайдено',
-                    )
+                  ? _emptyState(refs)
                   : ListView.separated(
                       itemCount: rows.length,
                       separatorBuilder: (_, _) => const Divider(),
@@ -232,7 +254,7 @@ class _IngredientRow extends StatelessWidget {
         ? PanelColors.warning
         : PanelColors.text;
     final threshold = i.minStockAlert == null
-        ? '—'
+        ? 'не задано'
         : '${i.minStockAlert} $unit';
     final cost = '${i.costPerUnit} ₴ / $unit';
     return Padding(

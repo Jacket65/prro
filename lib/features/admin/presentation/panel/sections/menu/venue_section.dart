@@ -108,6 +108,20 @@ class _VenueFormState extends State<_VenueForm> {
     super.dispose();
   }
 
+  /// Whether the slug is part of the menu's address right now: only when the
+  /// box has several outlets and the domain's root lists them.
+  String get _slugHelp {
+    final url = _v.publicUrl;
+    final domain = url == null ? null : Uri.tryParse(url)?.host;
+    if (!_v.multiOutlet) {
+      return 'Латиниця, цифри й дефіс. Поки точка одна, меню відкривається '
+          'з кореня ${domain ?? 'домену'}; шлях знадобиться для другої точки.';
+    }
+    return 'Латиниця, цифри й дефіс. Меню точки: '
+        '${domain ?? 'домен'}/<шлях>. Після друку QR-кодів не змінюйте: '
+        'старі наліпки перестануть працювати.';
+  }
+
   static String? _text(TextEditingController c) {
     final text = c.text.trim();
     return text.isEmpty ? null : text;
@@ -256,19 +270,38 @@ class _VenueFormState extends State<_VenueForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.venue.publicUrl ?? '',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: PanelColors.muted),
-                        ),
-                      ),
-                      OpenMenuButton(widget.venue.publicUrl),
-                      const SizedBox(width: 8),
-                      _saveButton(),
-                    ],
+                  // The address on its own line above the buttons when the
+                  // row is too narrow for all three (a phone).
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final address = Text(
+                        widget.venue.publicUrl ?? '',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: PanelColors.muted),
+                      );
+                      final buttons = [
+                        OpenMenuButton(widget.venue.publicUrl),
+                        _saveButton(),
+                      ];
+                      if (constraints.maxWidth < 560) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            address,
+                            const SizedBox(height: 8),
+                            Wrap(spacing: 8, runSpacing: 8, children: buttons),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: address),
+                          buttons[0],
+                          const SizedBox(width: 8),
+                          buttons[1],
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   _card('Заклад', [
@@ -286,9 +319,10 @@ class _VenueFormState extends State<_VenueForm> {
                       TextFormField(
                         controller: _slug,
                         validator: validateSlug,
-                        decoration: const InputDecoration(
-                          labelText: 'Адреса меню (slug)',
-                          helperText: 'Латиниця, цифри й дефіс',
+                        decoration: InputDecoration(
+                          labelText: 'Шлях точки (slug)',
+                          helperText: _slugHelp,
+                          helperMaxLines: 3,
                         ),
                       ),
                     ]),
@@ -398,7 +432,7 @@ class _VenueFormState extends State<_VenueForm> {
                   _card(
                     'Для гостей',
                     subtitle:
-                        'Показується внизу меню. Порожнє поле — блок не '
+                        'Показується внизу меню. Якщо поле порожнє, блок не '
                         'показується.',
                     [
                       _row([
@@ -477,52 +511,70 @@ class _VenueFormState extends State<_VenueForm> {
                       'Обкладинка для Open Graph (фото закладу)',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MenuImage(_coverUrl, size: 105, width: 200),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
+                    // Image and controls side by side when there is room,
+                    // stacked on a phone.
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final controls = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Буде обрізана до 1200×630. JPG, PNG або WebP '
+                              'до 10 МБ. Зберігається одразу.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: PanelColors.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                FilledButton.tonalIcon(
+                                  onPressed: _coverBusy ? null : _pickCover,
+                                  icon: const Icon(
+                                    Icons.upload_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    _coverUrl == null
+                                        ? 'Завантажити'
+                                        : 'Замінити',
+                                  ),
+                                ),
+                                if (_coverUrl != null)
+                                  TextButton(
+                                    onPressed: _coverBusy ? null : _removeCover,
+                                    child: const Text('Прибрати'),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                        final image = MenuImage(
+                          _coverUrl,
+                          size: 105,
+                          width: 200,
+                        );
+                        if (constraints.maxWidth < 420) {
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Буде обрізана до 1200×630. JPG, PNG або WebP '
-                                'до 10 МБ. Зберігається одразу.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: PanelColors.muted,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  FilledButton.tonalIcon(
-                                    onPressed: _coverBusy ? null : _pickCover,
-                                    icon: const Icon(
-                                      Icons.upload_outlined,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      _coverUrl == null
-                                          ? 'Завантажити'
-                                          : 'Замінити',
-                                    ),
-                                  ),
-                                  if (_coverUrl != null)
-                                    TextButton(
-                                      onPressed: _coverBusy
-                                          ? null
-                                          : _removeCover,
-                                      child: const Text('Прибрати'),
-                                    ),
-                                ],
-                              ),
+                              image,
+                              const SizedBox(height: 12),
+                              controls,
                             ],
-                          ),
-                        ),
-                      ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            image,
+                            const SizedBox(width: 16),
+                            Expanded(child: controls),
+                          ],
+                        );
+                      },
                     ),
                   ]),
                   Align(alignment: Alignment.centerRight, child: _saveButton()),
@@ -610,28 +662,18 @@ class _VenueFormState extends State<_VenueForm> {
       onPressed: hours.closed ? null : () => _pickTime(day, opens: opens),
       icon: const Icon(Icons.schedule, size: 16),
       label: Text(
-        hours.closed ? '—' : (value ?? (opens ? 'Відкриття' : 'Закриття')),
+        hours.closed
+            ? 'вихідний'
+            : (value ?? (opens ? 'Відкриття' : 'Закриття')),
         style: const TextStyle(fontFeatures: kTabular),
       ),
     );
-    return Row(
+    final dayOff = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 110,
-          child: Text(
-            day.label,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        time(hours.opens, opens: true),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text('–'),
-        ),
-        time(hours.closes, opens: false),
-        const Spacer(),
         const Text('Вихідний', style: TextStyle(color: PanelColors.muted)),
-        Switch(
+        LabeledSwitch(
+          label: 'Вихідний: ${day.label}',
           value: hours.closed,
           onChanged: (closed) => setState(
             () => _hours[day] = closed
@@ -644,6 +686,49 @@ class _VenueFormState extends State<_VenueForm> {
           ),
         ),
       ],
+    );
+    final times = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        time(hours.opens, opens: true),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Text('–'),
+        ),
+        time(hours.closes, opens: false),
+      ],
+    );
+    final label = Text(
+      day.label,
+      style: const TextStyle(fontWeight: FontWeight.w600),
+    );
+    // One line on a wide card; on a phone the day and its switch share the
+    // first line and the two times go under them.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 520) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: label),
+                  dayOff,
+                ],
+              ),
+              times,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(width: 110, child: label),
+            times,
+            const Spacer(),
+            dayOff,
+          ],
+        );
+      },
     );
   }
 }

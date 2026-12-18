@@ -63,7 +63,7 @@ class _StopListSectionState extends State<StopListSection> with MenuTreeLoader {
   Future<void> _toggle(MenuProduct product, MenuVariant variant) async {
     final available = !variant.isAvailable;
     final title = product.variants.length > 1
-        ? '${product.title} — ${variant.label}'
+        ? '${product.title}, ${variant.label}'
         : product.title;
     final messenger = ScaffoldMessenger.of(context);
     _pending.add(variant.variantId);
@@ -245,6 +245,9 @@ class _ProductCard extends StatelessWidget {
             ),
           for (final v in variants)
             InkWell(
+              // The switch is the keyboard stop; the row is a larger mouse
+              // and touch target for the same toggle, not a second stop.
+              canRequestFocus: false,
               onTap: pending.contains(v.variantId) ? null : () => onToggle(v),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -291,7 +294,10 @@ class _ProductCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Switch(
+                    LabeledSwitch(
+                      label: single
+                          ? 'В наявності: ${product.title}'
+                          : 'В наявності: ${product.title}, ${v.label}',
                       value: v.isAvailable,
                       onChanged: pending.contains(v.variantId)
                           ? null

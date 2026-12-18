@@ -105,6 +105,7 @@ class _AdminPanel extends StatefulWidget {
 }
 
 class _AdminPanelState extends State<_AdminPanel> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   PanelSection _section = PanelSection.overview;
 
   /// The sidebar groups that are expanded.
@@ -183,41 +184,54 @@ class _AdminPanelState extends State<_AdminPanel> {
       _ => null,
     };
     final isAdmin = user?.role == UserRole.admin;
+    final width = MediaQuery.sizeOf(context).width;
+    // A phone has no room for a rail: the sidebar becomes a drawer.
+    final phone = width < kPhoneWidth;
+    Widget sidebar({required bool compact}) => _Sidebar(
+      compact: compact,
+      selected: _section,
+      openGroups: _openGroups,
+      user: user,
+      onSelect: (section) {
+        _select(section);
+        if (phone) _scaffoldKey.currentState?.closeDrawer();
+      },
+      onToggleGroup: _toggleGroup,
+      onLogout: () => context.read<AuthBloc>().add(const AuthLogoutRequested()),
+    );
+    final main = Column(
+      children: [
+        _Header(
+          phone: phone,
+          section: _section,
+          outlets: _outlets,
+          outlet: _outlet,
+          shift: _shift,
+          onOutlet: _pickOutlet,
+          onOpenTill: _openTill,
+          onMenu: phone ? () => _scaffoldKey.currentState?.openDrawer() : null,
+        ),
+        Expanded(child: _content(isAdmin: isAdmin)),
+      ],
+    );
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 1100;
-          return Row(
-            children: [
-              _Sidebar(
-                compact: compact,
-                selected: _section,
-                openGroups: _openGroups,
-                user: user,
-                onSelect: _select,
-                onToggleGroup: _toggleGroup,
-                onLogout: () =>
-                    context.read<AuthBloc>().add(const AuthLogoutRequested()),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    _Header(
-                      section: _section,
-                      outlets: _outlets,
-                      outlet: _outlet,
-                      shift: _shift,
-                      onOutlet: _pickOutlet,
-                      onOpenTill: _openTill,
-                    ),
-                    Expanded(child: _content(isAdmin: isAdmin)),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      key: _scaffoldKey,
+      drawer: phone
+          ? Drawer(
+              width: 280,
+              backgroundColor: PanelColors.sidebar,
+              shape: const RoundedRectangleBorder(),
+              child: sidebar(compact: false),
+            )
+          : null,
+      body: phone
+          ? main
+          : Row(
+              children: [
+                sidebar(compact: width < 1100),
+                Expanded(child: main),
+              ],
+            ),
     );
   }
 
@@ -356,55 +370,43 @@ class _Sidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // The brand is the name in type: there is no logo yet (see
+            // DESIGN.md), and none is invented here.
             Padding(
-              padding: EdgeInsets.fromLTRB(compact ? 0 : 18, 16, 0, 18),
-              child: Row(
-                mainAxisAlignment: compact
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: PanelColors.accent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.coffee,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                  ),
-                  if (!compact) ...[
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Coffee Beans',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: PanelColors.sidebarText,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            'Адмін-панель',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: PanelColors.sidebarMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+              padding: EdgeInsets.fromLTRB(compact ? 4 : 24, 18, 4, 18),
+              child: compact
+                  ? const Text(
+                      'Coffee\nBeans',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: PanelColors.sidebarText,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        height: 1.15,
                       ),
+                    )
+                  : const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Coffee Beans',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: PanelColors.sidebarText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 17,
+                          ),
+                        ),
+                        Text(
+                          'Адмін-панель',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: PanelColors.sidebarMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ],
-              ),
             ),
             Expanded(
               child: ListView(padding: EdgeInsets.zero, children: _items()),
@@ -430,7 +432,7 @@ class _Sidebar extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user?.username ?? '—',
+                                user?.username ?? 'Невідомий користувач',
                                 style: const TextStyle(
                                   color: PanelColors.sidebarText,
                                   fontWeight: FontWeight.w600,
@@ -503,47 +505,53 @@ class _NavItem extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             compact ? 0 : (nested ? 30 : 12),
-            nested ? 7 : 9,
+            0,
             compact ? 0 : (expanded == null ? 12 : 6),
-            nested ? 7 : 9,
+            0,
           ),
-          child: Row(
-            mainAxisAlignment: compact
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            children: [
-              Icon(
-                icon,
-                size: nested ? 18 : 20,
-                color: selected ? const Color(0xFF5FD3C2) : color,
-              ),
-              if (compact && expanded != null)
+          // A 44 px row: the smallest comfortable touch target.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              mainAxisAlignment: compact
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: [
                 Icon(
-                  expanded ? Icons.arrow_drop_up : Icons.arrow_drop_down,
-                  size: 16,
-                  color: PanelColors.sidebarMuted,
+                  icon,
+                  size: nested ? 18 : 20,
+                  color: selected ? const Color(0xFF5CD6A0) : color,
                 ),
-              if (!compact) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: nested ? 13.5 : null,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (expanded != null)
+                if (compact && expanded != null)
                   Icon(
-                    expanded ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
+                    expanded ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                    size: 16,
                     color: PanelColors.sidebarMuted,
                   ),
+                if (!compact) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: nested ? 13.5 : null,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (expanded != null)
+                    Icon(
+                      expanded ? Icons.expand_less : Icons.expand_more,
+                      size: 20,
+                      color: PanelColors.sidebarMuted,
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -557,14 +565,19 @@ class _NavItem extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   const _Header({
+    required this.phone,
     required this.section,
     required this.outlets,
     required this.outlet,
     required this.shift,
     required this.onOutlet,
     required this.onOpenTill,
+    this.onMenu,
   });
 
+  /// Two rows instead of one: a phone cannot fit the title, the outlet
+  /// picker, the shift badge and the till button side by side.
+  final bool phone;
   final PanelSection section;
   final List<Outlet> outlets;
   final Outlet? outlet;
@@ -572,83 +585,151 @@ class _Header extends StatelessWidget {
   final ValueChanged<Outlet> onOutlet;
   final VoidCallback onOpenTill;
 
+  /// Opens the sidebar drawer (phone only).
+  final VoidCallback? onMenu;
+
+  Widget _title() => Text(
+    section.title,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      color: PanelColors.text,
+    ),
+  );
+
+  Widget _outletPicker({required double maxNameWidth}) {
+    return PopupMenuButton<Outlet>(
+      tooltip: 'Обрати точку',
+      enabled: outlets.isNotEmpty,
+      onSelected: onOutlet,
+      // Material caps a menu at 280 px by default, narrower than a long
+      // outlet name.
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 420),
+      itemBuilder: (_) => [
+        for (final o in outlets)
+          PopupMenuItem(
+            value: o,
+            child: Row(
+              children: [
+                Icon(
+                  o.id == outlet?.id
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 18,
+                  color: PanelColors.primary,
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    o.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: o.id == outlet?.id
+                        ? const TextStyle(fontWeight: FontWeight.w600)
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: PanelColors.border),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.storefront_outlined,
+              size: 18,
+              color: PanelColors.primary,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxNameWidth),
+                child: Text(
+                  outlet?.name ?? 'Немає точок',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more, color: PanelColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    const decoration = BoxDecoration(
+      color: PanelColors.card,
+      border: Border(bottom: BorderSide(color: PanelColors.border)),
+    );
+    if (phone) {
+      return Container(
+        decoration: decoration,
+        padding: const EdgeInsets.fromLTRB(4, 4, 12, 10),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Розділи',
+                    onPressed: onMenu,
+                    icon: const Icon(Icons.menu),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(child: _title()),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Відкрити касу',
+                    onPressed: onOpenTill,
+                    style: IconButton.styleFrom(
+                      backgroundColor: PanelColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.point_of_sale),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Row(
+                  children: [
+                    Flexible(child: _outletPicker(maxNameWidth: 160)),
+                    const SizedBox(width: 8),
+                    Flexible(child: _ShiftBadge(shift)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Container(
       height: 60,
       padding: EdgeInsets.symmetric(horizontal: sectionPaddingOf(context).left),
-      decoration: const BoxDecoration(
-        color: PanelColors.card,
-        border: Border(bottom: BorderSide(color: PanelColors.border)),
-      ),
+      decoration: decoration,
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              section.title,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: PanelColors.text,
-              ),
-            ),
-          ),
+          Flexible(child: _title()),
           const SizedBox(width: 12),
           _ShiftBadge(shift),
           const Spacer(),
-          PopupMenuButton<Outlet>(
-            tooltip: 'Обрати точку',
-            enabled: outlets.isNotEmpty,
-            onSelected: onOutlet,
-            itemBuilder: (_) => [
-              for (final o in outlets)
-                PopupMenuItem(
-                  value: o,
-                  child: Row(
-                    children: [
-                      Icon(
-                        o.id == outlet?.id
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        size: 18,
-                        color: PanelColors.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(o.name),
-                    ],
-                  ),
-                ),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                border: Border.all(color: PanelColors.border),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.storefront_outlined,
-                    size: 18,
-                    color: PanelColors.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: Text(
-                      outlet?.name ?? 'Немає точок',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.expand_more, color: PanelColors.muted),
-                ],
-              ),
-            ),
-          ),
+          _outletPicker(maxNameWidth: 220),
           const SizedBox(width: 12),
           FilledButton.icon(
             onPressed: onOpenTill,

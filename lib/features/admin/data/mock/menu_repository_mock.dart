@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:decimal/decimal.dart';
 import 'package:injectable/injectable.dart';
+import 'package:prro/core/network/api_exception.dart';
 import 'package:prro/features/admin/data/models/menu.dart';
 import 'package:prro/features/admin/domain/repositories/menu_repository_i.dart';
 
@@ -27,7 +28,7 @@ class MenuRepositoryMock implements MenuRepositoryI {
       final index = outlet.categories.indexWhere(test);
       if (index >= 0) return (outlet, index);
     }
-    throw StateError('Не знайдено');
+    throw const ApiException('Не знайдено', statusCode: 404);
   }
 
   void _replaceProduct(
@@ -95,15 +96,15 @@ class MenuRepositoryMock implements MenuRepositoryI {
   @override
   Future<void> updateCategory(MenuCategory category) async {
     await _wait();
-    final slugTaken = _outlets.values.any(
-      (o) => o.categories.any(
-        (c) => c.categoryId != category.categoryId && c.slug == category.slug,
-      ),
-    );
-    if (slugTaken) throw StateError('Такий slug уже є');
     final (outlet, index) = _findCategory(
       (c) => c.categoryId == category.categoryId,
     );
+    // Each outlet has its own menu page, so a category slug (its anchor)
+    // only has to be unique within the outlet.
+    final slugTaken = outlet.categories.any(
+      (c) => c.categoryId != category.categoryId && c.slug == category.slug,
+    );
+    if (slugTaken) throw _conflict('Такий slug уже є в цій точці');
     outlet.categories[index] = outlet.categories[index].copyWith(
       name: category.name,
       description: category.description,
@@ -200,12 +201,14 @@ class MenuRepositoryMock implements MenuRepositoryI {
     await _wait();
     final outlet = _outlet(outletId);
     final slug = venue.slug.isEmpty ? outlet.venue.slug : venue.slug;
-    outlet.venue = Venue.fromJson({
+    final slugTaken = _outlets.entries.any(
+      (e) => e.key != outletId && e.value.venue.slug == slug,
+    );
+    if (slugTaken) throw _conflict('Такий шлях уже має інша точка');
+    outlet.venue = _venue({
       ...venue.toJson(),
       'slug': slug,
-      'cover_url': outlet.venue.coverUrl,
-      'public_url': 'https://menu.coffeebeans.space/$slug',
-    });
+    }, coverUrl: outlet.venue.coverUrl);
   }
 
   @override
@@ -213,11 +216,7 @@ class MenuRepositoryMock implements MenuRepositoryI {
     await _wait();
     final outlet = _outlet(outletId);
     final url = _dataUrl(file);
-    outlet.venue = Venue.fromJson({
-      ...outlet.venue.toJson(),
-      'cover_url': url,
-      'public_url': outlet.venue.publicUrl,
-    });
+    outlet.venue = _venue(outlet.venue.toJson(), coverUrl: url);
     return url;
   }
 
@@ -225,11 +224,30 @@ class MenuRepositoryMock implements MenuRepositoryI {
   Future<void> deleteVenueCover(int outletId) async {
     await _wait();
     final outlet = _outlet(outletId);
-    outlet.venue = Venue.fromJson({
-      ...outlet.venue.toJson(),
-      'public_url': outlet.venue.publicUrl,
+    outlet.venue = _venue(outlet.venue.toJson());
+  }
+
+  /// The mock box's menu domain, per the flat `<brand>.svoyakasa.com.ua`
+  /// scheme.
+  static const _domain = 'https://coffeebeans.svoyakasa.com.ua';
+
+  /// The mock admin has three outlets (`AdminPanelApiMock`), so every menu
+  /// lives under its slug.
+  static const _multiOutlet = true;
+
+  /// [json] plus the fields only the backend writes.
+  static Venue _venue(Map<String, dynamic> json, {String? coverUrl}) {
+    final slug = json['slug'] as String;
+    return Venue.fromJson({
+      ...json,
+      'cover_url': coverUrl,
+      'public_url': _multiOutlet ? '$_domain/$slug' : _domain,
+      'multi_outlet': _multiOutlet,
     });
   }
+
+  static ApiException _conflict(String message) =>
+      ApiException(message, code: 'conflict', statusCode: 409);
 
   // ── Seed ──
 
@@ -289,32 +307,42 @@ class MenuRepositoryMock implements MenuRepositoryI {
       products: products,
     );
 
-    final suffix = outletId == 1 ? '' : '-$outletId';
+    final slug = switch (outletId) {
+      1 => 'centr',
+      2 => 'livyi-bereh',
+      3 => 'odesa',
+      _ => 'tochka-$outletId',
+    };
     return _OutletMenu(
-      venue: Venue(
-        slug: 'lutsk$suffix',
-        name: 'Coffee Beans',
-        description: const LocalizedText({
-          'uk': 'Кав’ярня спешелті-кави: еспресо, фільтр і свіжа випічка.',
-          'en': 'Specialty coffee shop: espresso, filter and fresh pastries.',
-        }),
-        city: const LocalizedText({'uk': 'Луцьк', 'en': 'Lutsk'}),
-        priceRange: '₴₴',
-        openingHours: {
-          for (final day in Weekday.values)
-            day: day.index < 5
-                ? const DayHours(closed: false, opens: '08:00', closes: '21:00')
-                : const DayHours(
-                    closed: false,
-                    opens: '09:00',
-                    closes: '22:00',
-                  ),
-        },
-        enabledLocales: const {MenuLocale.uk, MenuLocale.en},
-        publicUrl: 'https://menu.coffeebeans.space/lutsk$suffix',
+      venue: _venue(
+        Venue(
+          slug: slug,
+          name: 'Coffee Beans',
+          description: const LocalizedText({
+            'uk': 'Кав’ярня спешелті-кави: еспресо, фільтр і свіжа випічка.',
+            'en': 'Specialty coffee shop: espresso, filter and fresh pastries.',
+          }),
+          city: const LocalizedText({'uk': 'Луцьк', 'en': 'Lutsk'}),
+          priceRange: '₴₴',
+          openingHours: {
+            for (final day in Weekday.values)
+              day: day.index < 5
+                  ? const DayHours(
+                      closed: false,
+                      opens: '08:00',
+                      closes: '21:00',
+                    )
+                  : const DayHours(
+                      closed: false,
+                      opens: '09:00',
+                      closes: '22:00',
+                    ),
+          },
+          enabledLocales: const {MenuLocale.uk, MenuLocale.en},
+        ).toJson(),
       ),
       categories: [
-        category('Кава', 'coffee$suffix', 'Coffee', [
+        category('Кава', 'coffee', 'Coffee', [
           product(
             'Еспресо',
             beans('45', '55', '30 мл'),
@@ -343,7 +371,7 @@ class MenuRepositoryMock implements MenuRepositoryI {
             badges: {MenuBadge.isNew, MenuBadge.seasonal},
           ),
         ]),
-        category('Чай', 'tea$suffix', 'Tea', [
+        category('Чай', 'tea', 'Tea', [
           product(
             'Чай чорний',
             [variant('Чай чорний', '45', volume: '400 мл')],
@@ -357,7 +385,7 @@ class MenuRepositoryMock implements MenuRepositoryI {
             badges: {MenuBadge.vegan},
           ),
         ]),
-        category('Випічка', 'pastry$suffix', 'Pastry', [
+        category('Випічка', 'pastry', 'Pastry', [
           product(
             'Круасан',
             [variant('Круасан', '55')],

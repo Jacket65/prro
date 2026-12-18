@@ -123,7 +123,7 @@ class _MenuItemsSectionState extends State<MenuItemsSection>
                   icon: Icons.restaurant_menu,
                   text:
                       'У касі ще немає категорій. Створіть їх і товари в '
-                      'розділі «Каталог» — вони з’являться тут.',
+                      'розділі «Каталог», і вони з’являться тут.',
                 ),
               );
             }
@@ -228,6 +228,7 @@ class _MenuItemsSectionState extends State<MenuItemsSection>
               prefixIcon: const Icon(Icons.search),
               suffixIcon: searching
                   ? IconButton(
+                      tooltip: 'Очистити пошук',
                       icon: const Icon(Icons.close),
                       onPressed: () => setState(_search.clear),
                     )
@@ -266,6 +267,8 @@ class _MenuItemsSectionState extends State<MenuItemsSection>
                           key: ValueKey(p.productId),
                           product: p,
                           dragIndex: index,
+                          count: rows.length,
+                          onMove: (from, to) => _reorder(category!, from, to),
                           onTap: () => _edit(p),
                           onVisible: (v) => _setVisible(c, p, visible: v),
                         ),
@@ -284,6 +287,8 @@ class _ProductRow extends StatelessWidget {
     required this.onTap,
     required this.onVisible,
     this.dragIndex,
+    this.count = 0,
+    this.onMove,
     this.categoryName,
     super.key,
   });
@@ -294,9 +299,15 @@ class _ProductRow extends StatelessWidget {
 
   /// Shows a drag handle when set (the list is reorderable).
   final int? dragIndex;
+  final int count;
+  final void Function(int from, int to)? onMove;
 
   /// Shown in search results, where rows come from several categories.
   final String? categoryName;
+
+  /// Below this row width the pills move under the name and the pencil goes
+  /// (the whole row opens the editor anyway), so the name keeps its room.
+  static const double _narrowWidth = 520;
 
   @override
   Widget build(BuildContext context) {
@@ -305,101 +316,119 @@ class _ProductRow extends StatelessWidget {
         ? product.variants.map((v) => v.label).join(' / ')
         : null;
     final dragIndex = this.dragIndex;
-    final wide = MediaQuery.sizeOf(context).width >= 1100;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              if (dragIndex != null)
-                ReorderableDragStartListener(
-                  index: dragIndex,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    child: Icon(Icons.drag_indicator, color: PanelColors.muted),
-                  ),
-                ),
-              Opacity(
-                opacity: product.isVisible ? 1 : 0.45,
-                child: MenuImage(product.imageUrl),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Opacity(
-                  opacity: product.isVisible ? 1 : 0.55,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              product.title,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (product.isHot) ...[
-                            const SizedBox(width: 4),
-                            const Tooltip(
-                              message: 'Гарячий / теплий',
-                              child: Icon(
-                                Icons.local_fire_department,
-                                size: 16,
-                                color: PanelColors.warning,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        [
-                          ?categoryName,
-                          menuPrices(product),
-                          ?labels,
-                        ].join(' · '),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: PanelColors.muted,
-                          fontFeatures: kTabular,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (wide)
-                for (final badge in MenuBadge.values)
-                  if (product.badges.contains(badge))
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: Pill(badge.label, color: PanelColors.accent),
+    final onMove = this.onMove;
+    final visible = product.isVisible;
+    final pills = [
+      for (final badge in MenuBadge.values)
+        if (product.badges.contains(badge))
+          Pill(badge.label, color: PanelColors.accent),
+      Pill(availability.label, color: availability.color),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < _narrowWidth;
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    product.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: visible ? PanelColors.text : PanelColors.muted,
                     ),
-              const SizedBox(width: 8),
-              Pill(availability.label, color: availability.color),
-              const SizedBox(width: 4),
-              Tooltip(
-                message: product.isVisible
-                    ? 'Показується в меню'
-                    : 'Приховано з меню',
-                child: Switch(value: product.isVisible, onChanged: onVisible),
+                  ),
+                ),
+                if (product.isHot) ...[
+                  const SizedBox(width: 4),
+                  const Tooltip(
+                    message: 'Гарячий / теплий',
+                    child: Icon(
+                      Icons.local_fire_department,
+                      size: 16,
+                      color: PanelColors.warning,
+                      semanticLabel: 'Гарячий',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            // A hidden product says so in words, not through transparency,
+            // which would drop the text below AA contrast.
+            Text(
+              [
+                if (!visible) 'приховано',
+                ?categoryName,
+                menuPrices(product),
+                ?labels,
+              ].join(' · '),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: PanelColors.muted,
+                fontFeatures: kTabular,
               ),
-              IconButton(
-                tooltip: 'Редагувати',
-                onPressed: onTap,
-                icon: const Icon(Icons.edit_outlined, size: 19),
-              ),
+            ),
+            if (narrow) ...[
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 4, children: pills),
             ],
+          ],
+        );
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  if (dragIndex != null && onMove != null)
+                    ReorderHandle(
+                      index: dragIndex,
+                      count: count,
+                      label: product.title,
+                      onMove: onMove,
+                    ),
+                  Opacity(
+                    opacity: visible ? 1 : 0.45,
+                    child: MenuImage(product.imageUrl),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: details),
+                  if (!narrow)
+                    for (final pill in pills)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: pill,
+                      ),
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: visible
+                        ? 'Показується в меню'
+                        : 'Приховано з меню',
+                    child: LabeledSwitch(
+                      label: 'Показувати в меню: ${product.title}',
+                      value: visible,
+                      onChanged: onVisible,
+                    ),
+                  ),
+                  if (!narrow)
+                    IconButton(
+                      tooltip: 'Редагувати',
+                      onPressed: onTap,
+                      icon: const Icon(Icons.edit_outlined, size: 19),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
