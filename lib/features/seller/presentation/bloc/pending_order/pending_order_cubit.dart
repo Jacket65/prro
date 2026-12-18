@@ -57,8 +57,8 @@ class PendingOrderCubit extends Cubit<PendingOrderState> {
         );
       // Confirm outcomes are produced only by confirm(); load never sees them.
       case PendingOrderConfirmed() ||
-      PendingOrderShiftClosed() ||
-      PendingOrderConfirmFailed():
+          PendingOrderShiftClosed() ||
+          PendingOrderConfirmFailed():
         break;
     }
   }

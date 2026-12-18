@@ -65,13 +65,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
                     _buildTextField(
                       controller: _usernameController,
-                      label: 'Username',
+                      label: "Ім'я користувача",
                       obscureText: false,
                     ),
                     const SizedBox(height: 18),
                     _buildTextField(
                       controller: _passwordController,
-                      label: 'Password',
+                      label: 'Пароль',
                       obscureText: true,
                     ),
                     const SizedBox(height: 18),
@@ -174,11 +174,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildStateMessage(AuthState state) {
     return switch (state) {
-      AuthAuthenticated(:final user) => Text('Logged in as ${user.username}'),
+      AuthAuthenticated(:final user) => Text('Вхід виконано: ${user.username}'),
       AuthLoading(:final operation) => switch (operation) {
         AuthOperation.adminLogin => const Text('Перевірка прав доступу...'),
-        AuthOperation.login => const Text('Logging in...'),
-        _ => const Text('Loading...'),
+        AuthOperation.login => const Text('Входимо…'),
+        _ => const Text('Завантаження…'),
       },
       AuthFailure(:final error) => Text(
         _localizedError(error.code),
@@ -202,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: TextFormField(
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return 'Please enter some text';
+            return 'Заповніть поле';
           }
           return null;
         },

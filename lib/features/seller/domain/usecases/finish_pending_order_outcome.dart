@@ -13,8 +13,7 @@ sealed class FinishPendingOrderOutcome {
 
 /// Nothing is pending — there is no order to finish or to say anything about.
 @Freezed(toJson: false)
-class NoPendingOrder extends FinishPendingOrderOutcome
-    with _$NoPendingOrder {
+class NoPendingOrder extends FinishPendingOrderOutcome with _$NoPendingOrder {
   const NoPendingOrder();
 }
 

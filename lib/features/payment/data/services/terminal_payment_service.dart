@@ -179,9 +179,7 @@ class TerminalPaymentService implements TerminalPaymentServiceI {
       // taken solely from the `verifyPayment` result, never from the callback
       // status.
       final result = await _paymentRepository.verifyPayment(transactionId);
-      _talker.info(
-        '🟢 [Terminal Payment] Verification complete: $result',
-      );
+      _talker.info('🟢 [Terminal Payment] Verification complete: $result');
 
       return result;
     } on TerminalLaunchException catch (e) {

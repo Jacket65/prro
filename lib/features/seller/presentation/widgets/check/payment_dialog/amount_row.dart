@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/utils/money.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// The "До оплати {amount}" row shared by the form and the processing views.
 ///
@@ -17,7 +18,7 @@ class AmountRow extends StatelessWidget {
       children: [
         const Text(
           'До оплати',
-          style: TextStyle(fontSize: 18, color: Colors.black54),
+          style: TextStyle(fontSize: 18, color: TillColors.inkMuted),
         ),
         Text(
           formatUah(totalKopecks),

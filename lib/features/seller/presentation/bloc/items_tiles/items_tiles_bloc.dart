@@ -69,7 +69,13 @@ class ItemsTilesBloc extends Bloc<ItemsTilesEvent, ItemsTilesState> {
         default:
           items = const [];
       }
-      emit(ItemsTilesLoaded(items: items, canGoBack: _stack.isNotEmpty));
+      emit(
+        ItemsTilesLoaded(
+          items: items,
+          canGoBack: _stack.isNotEmpty,
+          category: _stack.isEmpty ? null : _stack.last,
+        ),
+      );
     } on Object catch (_) {
       final message = _stack.isEmpty
           ? 'Не вдалося завантажити категорії.'

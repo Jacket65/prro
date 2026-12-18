@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// The payment error banner. The message is already seller-facing wording
 /// (it comes from the payment boundary); this view only frames it.
@@ -12,18 +13,18 @@ class ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.red.shade200),
+        color: TillColors.dangerSurface,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: TillColors.danger),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade700),
+          const Icon(Icons.error_outline, color: TillColors.danger),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: Colors.red.shade900, fontSize: 14),
+              style: const TextStyle(color: TillColors.danger, fontSize: 14),
             ),
           ),
         ],

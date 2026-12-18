@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 // `material_ui` is a material-library fork: the tiles build their tree from
@@ -73,6 +74,38 @@ void main() {
     // the service locator instead, these calls would never appear here.
     verify(() => repo.getVariantOptions(42)).called(1);
     verify(() => repo.getVariantBeans(42)).called(1);
+    verify(() => orders.add(any(that: isA<AddProduct>()))).called(1);
+  });
+
+  testWidgets('a catalog tile is a button the keyboard can reach and press', (
+    tester,
+  ) async {
+    final repo = MockItemsRepository();
+    when(() => repo.getVariantOptions(any())).thenAnswer(
+      (_) async => const <OptionGroup>[],
+    );
+    when(() => repo.getVariantBeans(any())).thenAnswer(
+      (_) async => const <BeanGroup>[],
+    );
+    final orders = MockOrdersBloc(const OrdersInitial());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepositoryProvider<ItemsRepositoryI>.value(
+          value: repo,
+          child: BlocProvider<OrdersBloc>.value(
+            value: orders,
+            child: Scaffold(body: ShowItem(_variant())),
+          ),
+        ),
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
     verify(() => orders.add(any(that: isA<AddProduct>()))).called(1);
   });
 }

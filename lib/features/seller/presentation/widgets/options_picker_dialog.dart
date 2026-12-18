@@ -9,6 +9,7 @@ import 'package:prro/core/utils/json.dart';
 import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/seller/domain/repositories/items_repository_i.dart';
 import 'package:prro/features/seller/presentation/bloc/orders/orders_bloc.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/bean_picker_dialog.dart';
 import 'package:prro/features/seller/presentation/widgets/pos_quantity_formatter.dart';
 
@@ -330,7 +331,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       child: SizedBox(
         width: 460,
         child: Padding(
@@ -372,6 +373,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
           ),
         ),
         IconButton(
+          tooltip: 'Закрити',
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -393,7 +395,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
                   padding: EdgeInsets.only(left: 6),
                   child: Text(
                     'обовʼязково',
-                    style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                    style: TextStyle(color: TillColors.danger, fontSize: 12),
                   ),
                 ),
             ],
@@ -433,7 +435,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
   Widget _buildNoneOption() {
     return const RadioListTile<int>(
       value: _noneOptionId,
-      title: Text('Без додатку', style: TextStyle(color: Colors.black54)),
+      title: Text('Без додатку', style: TextStyle(color: TillColors.inkMuted)),
       contentPadding: EdgeInsets.zero,
       dense: true,
     );
@@ -474,13 +476,13 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          visualDensity: VisualDensity.compact,
+          tooltip: 'Менше порцій',
           icon: const Icon(Icons.remove_circle_outline, size: 20),
           onPressed: portions > 1 ? () => update(portions - 1) : null,
         ),
         Text('$portions'),
         IconButton(
-          visualDensity: VisualDensity.compact,
+          tooltip: 'Більше порцій',
           icon: const Icon(Icons.add_circle_outline, size: 20),
           onPressed: () => update(portions + 1),
         ),
@@ -505,7 +507,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade500),
+              border: Border.all(color: TillColors.inkMuted),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Row(
@@ -514,11 +516,13 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
                   child: Text(
                     bean?.name ?? 'Виберіть зерно',
                     style: TextStyle(
-                      color: bean == null ? Colors.grey : Colors.black87,
+                      color: bean == null
+                          ? TillColors.inkMuted
+                          : TillColors.ink,
                     ),
                   ),
                 ),
-                const Icon(Icons.search, color: Colors.black54),
+                const Icon(Icons.search, color: TillColors.inkMuted),
               ],
             ),
           ),
@@ -544,7 +548,10 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
     if (kopecks == 0) return null;
     return Text(
       '+${formatUah(kopecks)}',
-      style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600),
+      style: const TextStyle(
+        color: TillColors.pay,
+        fontWeight: FontWeight.w600,
+      ),
     );
   }
 
@@ -565,6 +572,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
         Row(
           children: [
             IconButton(
+              tooltip: 'Менше',
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: _quantity > _step
                   ? () => _setQuantity(_quantity - _step)
@@ -607,6 +615,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
             const SizedBox(width: 8),
             Text(label, style: const TextStyle(fontSize: 16)),
             IconButton(
+              tooltip: 'Більше',
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () => _setQuantity(_quantity + _step),
             ),
@@ -626,7 +635,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
           children: [
             Text(
               'Ціна: ${formatUah(kopecksFromDecimal(_previewPrice))}',
-              style: const TextStyle(fontSize: 13, color: Colors.black54),
+              style: const TextStyle(fontSize: 13, color: TillColors.inkMuted),
             ),
             Text(
               'Сума: ${formatUah(kopecksFromDecimal(_previewLineTotal))}',
@@ -640,11 +649,7 @@ class _OptionsPickerDialogState extends State<OptionsPickerDialog> {
           child: const Text('Скасувати'),
         ),
         const SizedBox(width: 8),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green,
-            foregroundColor: Colors.white,
-          ),
+        FilledButton(
           onPressed: _allRequiredChosen ? _confirm : null,
           child: const Text('Зберегти'),
         ),

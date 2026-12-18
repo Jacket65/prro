@@ -36,8 +36,7 @@ class BackendConfig {
     required String type,
     required bool isRelease,
     bool allowMock = allowMockInRelease,
-  }) =>
-      !isRelease || type == 'real' || allowMock;
+  }) => !isRelease || type == 'real' || allowMock;
 
   /// Call once at startup to fail fast on a non-production backend type in
   /// release: without `--dart-define=BACKEND_TYPE=real` the mock bindings win.

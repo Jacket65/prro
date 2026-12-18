@@ -95,8 +95,8 @@ class _ShiftTile extends StatelessWidget {
     final status = Theme.of(context).extension<AppStatusColors>()!;
     final dateFormat = DateFormat('dd.MM.yyyy HH:mm');
     final range = shift.closedAt == null
-        ? '${dateFormat.format(shift.openedAt)} — …'
-        : '${dateFormat.format(shift.openedAt)} — '
+        ? '${dateFormat.format(shift.openedAt)} – …'
+        : '${dateFormat.format(shift.openedAt)} – '
               '${dateFormat.format(shift.closedAt!)}';
     return ListTile(
       leading: const Icon(Icons.event_note),

@@ -104,7 +104,7 @@ class FinishPendingOrderUseCase {
       if (e.statusCode == 404) {
         await _pendingOrderStore.clear();
         return const PendingOrderShiftClosed(
-          'Зміну закрито — зверніться до менеджера.',
+          'Зміну закрито. Зверніться до менеджера.',
         );
       }
       return const PendingOrderConfirmFailed(

@@ -86,7 +86,7 @@ class PayOrderUseCase {
         // freshly-created order is not recorded either, because a shift that is
         // closed will 404 its confirm anyway.
         throw const PaymentException(
-          'Зміну закрито — відкрийте зміну, щоб продавати.',
+          'Зміну закрито. Відкрийте зміну, щоб продавати.',
           reason: PaymentFailureReason.verificationFailed,
         );
       } on Object catch (e, st) {
@@ -128,9 +128,7 @@ class PayOrderUseCase {
           await _pendingOrderStore.clear();
         } on Object catch (e) {
           // Never mask the cancellation behind a storage failure.
-          _talker.warning(
-            '[PAYMENT] pending order not cleared on cancel: $e',
-          );
+          _talker.warning('[PAYMENT] pending order not cleared on cancel: $e');
         }
         rethrow;
       } on PaymentException {

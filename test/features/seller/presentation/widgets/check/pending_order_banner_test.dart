@@ -100,12 +100,12 @@ void main() {
   testWidgets('shows a notice with no actions', (tester) async {
     await tester.pumpWidget(
       _host(
-        const PendingOrderNotice('Зміну закрито — зверніться до менеджера.'),
+        const PendingOrderNotice('Зміну закрито. Зверніться до менеджера.'),
       ),
     );
 
     expect(
-      find.text('Зміну закрито — зверніться до менеджера.'),
+      find.text('Зміну закрито. Зверніться до менеджера.'),
       findsOneWidget,
     );
     expect(find.text('Завершити'), findsNothing);

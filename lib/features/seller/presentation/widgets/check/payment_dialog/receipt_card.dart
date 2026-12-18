@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/order.dart';
 import 'package:prro/core/utils/money.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// The printed-receipt preview on the success panel.
 class ReceiptCard extends StatelessWidget {
@@ -11,7 +12,7 @@ class ReceiptCard extends StatelessWidget {
   static const _mono = TextStyle(
     fontFamily: 'monospace',
     fontSize: 13,
-    color: Colors.black87,
+    color: TillColors.ink,
     height: 1.35,
   );
 
@@ -31,9 +32,9 @@ class ReceiptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAF7),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
+        color: TillColors.tile,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: TillColors.line),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
@@ -42,7 +43,7 @@ class ReceiptCard extends StatelessWidget {
           _header(),
           const SizedBox(height: 10),
           _linesTable(),
-          const Divider(color: Colors.black26, height: 20),
+          const Divider(color: TillColors.line, height: 20),
           _totalsTable(),
           const SizedBox(height: 12),
           Center(
@@ -50,11 +51,17 @@ class ReceiptCard extends StatelessWidget {
               children: [
                 Text(
                   'Дякуємо за покупку!',
-                  style: _mono.copyWith(fontSize: 11, color: Colors.black54),
+                  style: _mono.copyWith(
+                    fontSize: 11,
+                    color: TillColors.inkMuted,
+                  ),
                 ),
                 Text(
                   'pos.coffeebeans.space',
-                  style: _mono.copyWith(fontSize: 11, color: Colors.black54),
+                  style: _mono.copyWith(
+                    fontSize: 11,
+                    color: TillColors.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -74,12 +81,12 @@ class ReceiptCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           'Замовлення №${receipt.orderId} · ${_fmtDateTime(receipt.issuedAt)}',
-          style: _mono.copyWith(fontSize: 11, color: Colors.black54),
+          style: _mono.copyWith(fontSize: 11, color: TillColors.inkMuted),
           textAlign: TextAlign.center,
         ),
         Text(
           'Касир: ${receipt.cashierName}',
-          style: _mono.copyWith(fontSize: 11, color: Colors.black54),
+          style: _mono.copyWith(fontSize: 11, color: TillColors.inkMuted),
         ),
       ],
     );
@@ -96,7 +103,7 @@ class ReceiptCard extends StatelessWidget {
       children: [
         TableRow(
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Colors.black26)),
+            border: Border(bottom: BorderSide(color: TillColors.line)),
           ),
           children: [
             _cell('Товар', bold: true),
@@ -135,7 +142,7 @@ class ReceiptCard extends StatelessWidget {
         _totalRow(
           'Решта',
           formatUah(receipt.changeKopecks),
-          color: Colors.green.shade800,
+          color: TillColors.pay,
         ),
       ],
     );
@@ -150,10 +157,10 @@ class ReceiptCard extends StatelessWidget {
     final style = _mono.copyWith(
       fontWeight: emphasis || color != null ? FontWeight.w700 : FontWeight.w400,
       fontSize: emphasis ? 14 : 12,
-      color: color ?? (emphasis ? Colors.black87 : Colors.black54),
+      color: color ?? (emphasis ? TillColors.ink : TillColors.inkMuted),
     );
     final valueStyle = style.copyWith(
-      color: color ?? Colors.black87,
+      color: color ?? TillColors.ink,
       fontWeight: FontWeight.w700,
     );
     return TableRow(
@@ -184,7 +191,7 @@ class ReceiptCard extends StatelessWidget {
         textAlign: align,
         style: _mono.copyWith(
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: muted ? Colors.black54 : Colors.black87,
+          color: muted ? TillColors.inkMuted : TillColors.ink,
           fontSize: small ? 11 : 12,
         ),
       ),

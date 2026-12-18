@@ -84,7 +84,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
               !isProcessing && !isSuccess, // Block dismissal while processing
           child: Dialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(4),
             ),
             insetPadding: const EdgeInsets.all(24),
             child: ConstrainedBox(

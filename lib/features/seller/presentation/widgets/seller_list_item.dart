@@ -1,6 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_slidable/flutter_slidable.dart'; // Додано імпорт
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/bean.dart';
 import 'package:prro/core/domain/catalog_item.dart';
@@ -8,6 +8,7 @@ import 'package:prro/core/domain/drink_option.dart';
 import 'package:prro/core/domain/measure_unit.dart';
 import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/seller/presentation/bloc/orders/orders_bloc.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/options_picker_dialog.dart';
 
 class ListItem extends StatefulWidget {
@@ -69,165 +70,139 @@ class _ListItemState extends State<ListItem> {
             ? products[productIndex]
             : null;
 
-        return Slidable(
-          // Ключ обов'язковий, щоб Slidable працював
-          // коректно всередині списків (ListView)
-          key: ValueKey(widget.lineId),
+        void remove() {
+          if (currentProduct == null) return;
+          context.read<OrdersBloc>().add(RemoveProduct(currentProduct));
+        }
 
-          // Налаштування шторки дії (зсув вліво, кнопка з'являється справа)
+        void add() {
+          if (currentProduct == null) return;
+          context.read<OrdersBloc>().add(AddProduct(currentProduct));
+        }
+
+        return Slidable(
+          // The key keeps Slidable stable inside the ListView.
+          key: ValueKey(widget.lineId),
+          // Swipe left reveals «Видалити»; «−» at one unit removes the line
+          // too, so the swipe is a shortcut, not the only way.
           endActionPane: ActionPane(
             motion: const ScrollMotion(),
-            extentRatio: 0.25, // Скільки місця на екрані займає кнопка (25%)
+            extentRatio: 0.28,
             children: [
               SlidableAction(
                 onPressed: (context) {
                   if (currentProduct != null) {
-                    // Викликаємо ваш івент Блоку для повного видалення позиції
                     context.read<OrdersBloc>().add(
                       DeleteProductLine(currentProduct),
                     );
                   }
                 },
-                backgroundColor: Colors.red.shade600,
+                backgroundColor: TillColors.danger,
                 foregroundColor: Colors.white,
                 icon: Icons.delete_outline,
                 label: 'Видалити',
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(8),
-                ),
               ),
             ],
           ),
-
           child: Material(
-            borderRadius: BorderRadius.circular(8),
+            color: Colors.transparent,
             child: InkWell(
-              splashColor: Colors.grey.shade200,
-              borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(8),
-              ),
               onTap: () => _onTap(context, products),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: widget.imageUrl.isNotEmpty
-                            ? Image.network(
-                                widget.imageUrl,
-                                errorBuilder: (_, _, _) => const _Placeholder(),
-                                fit: BoxFit.cover,
-                              )
-                            : const _Placeholder(),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: Semantics(
+                hint: 'Змінити кількість і опції',
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                  child: Row(
+                    children: [
+                      Expanded(child: _details()),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            widget.name,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (_hasChoices) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              _choicesSummary,
-                              style: TextStyle(
-                                color: Colors.blueGrey.shade600,
-                                fontSize: 11,
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Text(
+                              formatUah(
+                                kopecksFromDecimal(
+                                  widget.price * widget.quantity,
+                                ),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: TillColors.ink,
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 2),
-                          Text(
-                            formatUah(kopecksFromDecimal(widget.price)),
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
                           ),
-                          if (_hasChoices) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              'тап → опції',
-                              style: TextStyle(
-                                color: Colors.blue.shade400,
-                                fontSize: 11,
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _QtyButton(
+                                icon: Icons.remove,
+                                tooltip: 'Менше: ${widget.name}',
+                                onPressed: remove,
                               ),
-                            ),
-                          ],
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(minWidth: 52),
+                                child: Text(
+                                  formatQuantity(widget.quantity, widget.unit),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: TillColors.ink,
+                                  ),
+                                ),
+                              ),
+                              _QtyButton(
+                                icon: Icons.add,
+                                tooltip: 'Більше: ${widget.name}',
+                                onPressed: add,
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                            formatUah(
-                              kopecksFromDecimal(
-                                widget.price * widget.quantity,
-                              ),
-                            ),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              visualDensity: VisualDensity.standard,
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: () {
-                                if (currentProduct == null) return;
-                                context.read<OrdersBloc>().add(
-                                  RemoveProduct(currentProduct),
-                                );
-                              },
-                            ),
-                            Text(
-                              formatQuantity(widget.quantity, widget.unit),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.standard,
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () {
-                                if (currentProduct == null) return;
-                                context.read<OrdersBloc>().add(
-                                  AddProduct(currentProduct),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _details() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.name,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: TillColors.ink,
+          ),
+        ),
+        if (_hasChoices) ...[
+          const SizedBox(height: 2),
+          Text(
+            _choicesSummary,
+            style: const TextStyle(fontSize: 13, color: TillColors.inkMuted),
+          ),
+        ],
+        const SizedBox(height: 2),
+        Text(
+          '${formatUah(kopecksFromDecimal(widget.price))} за '
+          '${widget.unit?.name ?? 'шт'}',
+          style: const TextStyle(fontSize: 13, color: TillColors.inkMuted),
+        ),
+      ],
     );
   }
 
@@ -253,14 +228,29 @@ class _ListItemState extends State<ListItem> {
   }
 }
 
-class _Placeholder extends StatelessWidget {
-  const _Placeholder();
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.grey.shade100,
-      child: const Icon(Icons.local_cafe_outlined, color: Colors.grey),
+    return IconButton.outlined(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 20),
+      style: IconButton.styleFrom(
+        foregroundColor: TillColors.ink,
+        side: const BorderSide(color: TillColors.inkMuted),
+        minimumSize: const Size(44, 44),
+        fixedSize: const Size(44, 44),
+      ),
     );
   }
 }

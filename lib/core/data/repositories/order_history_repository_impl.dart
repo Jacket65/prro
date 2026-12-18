@@ -52,8 +52,6 @@ class OrderHistoryRepositoryImpl implements OrderHistoryRepositoryI {
   @override
   Future<OrderDetail> getOrder(int orderId) => dioGuard(() async {
     final response = await _apiClient.get('/orders/$orderId');
-    return OrderDetail.fromJson(
-      (response.data as Map).cast<String, dynamic>(),
-    );
+    return OrderDetail.fromJson((response.data as Map).cast<String, dynamic>());
   });
 }

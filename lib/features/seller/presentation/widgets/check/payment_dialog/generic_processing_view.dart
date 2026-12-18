@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/amount_row.dart';
 
 /// The spinner shown while a cash payment is being booked.
@@ -20,7 +21,7 @@ class GenericProcessingView extends StatelessWidget {
         const Center(
           child: Text(
             'Оплата...',
-            style: TextStyle(fontSize: 18, color: Colors.black54),
+            style: TextStyle(fontSize: 18, color: TillColors.inkMuted),
           ),
         ),
       ],

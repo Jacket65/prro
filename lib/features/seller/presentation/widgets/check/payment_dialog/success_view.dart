@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/order.dart';
 import 'package:prro/features/seller/presentation/bloc/balance/balance_cubit.dart';
 import 'package:prro/features/seller/presentation/bloc/orders/orders_bloc.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/receipt_card.dart';
 
 /// The payment-success panel: the green check, the order number, the receipt
@@ -28,7 +29,7 @@ class SuccessView extends StatelessWidget {
             height: 80,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: Colors.green,
+              color: TillColors.pay,
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.check, size: 56, color: Colors.white),
@@ -44,7 +45,7 @@ class SuccessView extends StatelessWidget {
           Center(
             child: Text(
               'Замовлення №${receipt.orderId}',
-              style: const TextStyle(fontSize: 16, color: Colors.black54),
+              style: const TextStyle(fontSize: 16, color: TillColors.inkMuted),
             ),
           ),
           const SizedBox(height: 16),
@@ -60,14 +61,7 @@ class SuccessView extends StatelessWidget {
 
               Navigator.of(context).pop();
             },
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.green,
-              minimumSize: const Size.fromHeight(64),
-              textStyle: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            style: payButtonStyle(height: 64),
             child: const Text('Готово'),
           ),
         ],

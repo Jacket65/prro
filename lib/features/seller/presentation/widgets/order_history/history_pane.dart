@@ -28,7 +28,7 @@ class HistoryPane extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(4),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,7 +183,7 @@ class HistoryTile extends StatelessWidget {
         selected: selected,
         selectedTileColor: scheme.primaryContainer,
         selectedColor: scheme.onPrimaryContainer,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         minVerticalPadding: 10,
         leading: leading,
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),

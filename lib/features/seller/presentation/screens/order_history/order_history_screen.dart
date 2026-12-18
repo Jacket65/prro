@@ -10,6 +10,7 @@ import 'package:prro/core/presentation/order_history/order_detail_cubit.dart';
 import 'package:prro/core/presentation/order_history/order_detail_view.dart';
 import 'package:prro/core/presentation/order_history/orders_history_cubit.dart';
 import 'package:prro/core/presentation/order_history/shifts_history_cubit.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/order_history/history_pane.dart';
 import 'package:prro/features/seller/presentation/widgets/order_history/orders_pane.dart';
 import 'package:prro/features/seller/presentation/widgets/order_history/shifts_pane.dart';
@@ -27,13 +28,18 @@ class OrderHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) {
-        final cubit = ShiftsHistoryCubit(getIt<OrderHistoryRepositoryI>());
-        unawaited(cubit.loadFirst());
-        return cubit;
-      },
-      child: const _Journal(),
+    // A pushed route sits outside SellerScreen's Theme, so the journal
+    // applies the till theme itself.
+    return Theme(
+      data: buildTillTheme(Theme.of(context)),
+      child: BlocProvider(
+        create: (_) {
+          final cubit = ShiftsHistoryCubit(getIt<OrderHistoryRepositoryI>());
+          unawaited(cubit.loadFirst());
+          return cubit;
+        },
+        child: const _Journal(),
+      ),
     );
   }
 }

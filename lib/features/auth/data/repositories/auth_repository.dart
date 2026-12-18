@@ -259,9 +259,7 @@ class AuthRepositoryImpl implements AuthRepositoryI {
     try {
       await apiClient.post('/auth/logout');
     } on Object catch (e) {
-      _talker.warning(
-        '[AUTH] logout endpoint failed (swallowed): $e',
-      );
+      _talker.warning('[AUTH] logout endpoint failed (swallowed): $e');
     }
     await tokenStorage.clear();
     await prefs.remove('username');

@@ -34,9 +34,7 @@ class ItemsRepository implements ItemsRepositoryI {
     try {
       final outletId = _outlets.idOrNull();
       if (outletId == null) {
-        _talker.warning(
-          'ItemsRepository.getCategories: outlet_id is not set',
-        );
+        _talker.warning('ItemsRepository.getCategories: outlet_id is not set');
         return [];
       }
       final response = await _apiClient.get(

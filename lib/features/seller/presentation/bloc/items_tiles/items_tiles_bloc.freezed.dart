@@ -679,20 +679,20 @@ $ItemsTilesLoadedCopyWith<ItemsTilesLoaded> get copyWith => _$ItemsTilesLoadedCo
 @override
 bool operator ==(Object other) {
   final _this = this as ItemsTilesLoaded;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemsTilesLoaded&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.canGoBack, _this.canGoBack) || other.canGoBack == _this.canGoBack));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemsTilesLoaded&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.canGoBack, _this.canGoBack) || other.canGoBack == _this.canGoBack)&&(identical(other.category, _this.category) || other.category == _this.category));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ItemsTilesLoaded;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.canGoBack);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.canGoBack,_this.category);
 }
 
 @override
 String toString() {
   final _this = this as ItemsTilesLoaded;
-  return 'ItemsTilesLoaded(items: ${_this.items}, canGoBack: ${_this.canGoBack})';
+  return 'ItemsTilesLoaded(items: ${_this.items}, canGoBack: ${_this.canGoBack}, category: ${_this.category})';
 }
 
 
@@ -703,7 +703,7 @@ abstract mixin class $ItemsTilesLoadedCopyWith<$Res>  {
   factory $ItemsTilesLoadedCopyWith(ItemsTilesLoaded value, $Res Function(ItemsTilesLoaded) _then) = _$ItemsTilesLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Item> items, bool canGoBack
+ List<Item> items, bool canGoBack, Category? category
 });
 
 
@@ -720,11 +720,12 @@ class _$ItemsTilesLoadedCopyWithImpl<$Res>
 
 /// Create a copy of ItemsTilesLoaded
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? canGoBack = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? canGoBack = null,Object? category = freezed,}) {
   return _then(ItemsTilesLoaded(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<Item>,canGoBack: null == canGoBack ? _self.canGoBack : canGoBack // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as Category?,
   ));
 }
 

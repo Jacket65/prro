@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/finish_pending_order_state.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/pending_order_cubit.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// Offers to finish the card order a previous session left unfinished.
 ///
@@ -115,7 +116,7 @@ class PendingOrderBanner extends StatelessWidget {
   Widget _banner(ThemeData theme, {required Widget child}) {
     return Container(
       width: double.infinity,
-      color: Colors.orange[50],
+      color: TillColors.amberSurface,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: DefaultTextStyle.merge(
         style: theme.textTheme.bodyMedium,

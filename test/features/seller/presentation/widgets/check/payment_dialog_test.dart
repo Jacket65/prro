@@ -101,7 +101,7 @@ void main() {
 
       expect(
         find.text(
-          'Недостатньо — потрібно щонайменше ${formatUah(_totalKopecks)}',
+          'Недостатньо: потрібно щонайменше ${formatUah(_totalKopecks)}',
         ),
         findsOneWidget,
       );

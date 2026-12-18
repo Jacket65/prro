@@ -75,10 +75,7 @@ abstract interface class PendingOrderStoreI {
   ///
   /// The record is stamped with the signed-in username by the implementation;
   /// [read] then refuses to hand back an entry that belongs to someone else.
-  Future<void> save({
-    required String orderId,
-    required String idempotencyKey,
-  });
+  Future<void> save({required String orderId, required String idempotencyKey});
 
   /// The recorded pending order, or `null` when there is none.
   ///

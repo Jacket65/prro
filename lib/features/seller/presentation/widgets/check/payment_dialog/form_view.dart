@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/order.dart';
 import 'package:prro/core/utils/money.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/amount_row.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/cash_fields.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/error_banner.dart';
@@ -76,14 +77,7 @@ class FormView extends StatelessWidget {
               flex: 2,
               child: FilledButton(
                 onPressed: canPay ? onPay : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  minimumSize: const Size.fromHeight(64),
-                  textStyle: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                style: payButtonStyle(height: 64),
                 child: Text('Оплатити ${formatUah(totalKopecks)}'),
               ),
             ),

@@ -158,3 +158,14 @@ Routes the app already calls that the backend does not serve yet — left wired,
 - Models are freezed classes (`@Freezed(toJson: false)` when they are read models); equality, `hashCode`, `toString` and `copyWith` are generated. Bloc state comparisons rely on value equality, so a state that forgets a field silently stops comparing it.
 - A freezed union cannot own a hand-written case *with fields* under freezed 4.0.1: with an ejected case the generated case mixin declares no fields, and declaring them on the case class is impossible next to the private `MyClass._()` constructor. `core/domain`'s `Item` hierarchy is therefore a plain `sealed class` with three freezed subclasses, which keeps each field written once and keeps `switch` exhaustive.
 - Logging uses `dart:developer`'s `log()`; the payment flow uses the injected `Talker`.
+
+<!-- antislop:start -->
+## antislop
+For admin-panel UI (`lib/features/admin/presentation/panel/`) and the till (`lib/features/seller/presentation/`), read `DESIGN.md` first for direction (palette, dials, sizes); each has its own section and its own theme (`panelTheme`, `buildTillTheme`).
+For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
+- Core filter, UI, copy, or code comments: `antislop`: `.claude/skills/antislop/SKILL.md`
+Before starting UI, web, copy, or code comment work, follow the core's "Two Usage Modes" section in strict order: explicit session instruction first, then global preference, then ask. A session instruction always wins. For a resolved mode, say `antislop active: <mode> (session override).` or `antislop active: <mode> (global preference).` once before presenting findings or making edits, using the actual mode and source. Acknowledging the user's request without naming the source does not replace this notice. For a task with no UI, copy, interface, or comment surface, do not load or apply antislop and do not ask the mode question.
+Only an explicit choice of antislop during or after selects a session mode. A request to review, audit, or avoid file edits does not select a mode; read the global preference in that case. Another skill's mode does not select antislop's mode.
+If the mode is unresolved, ask during/after and end the response; wait for the answer before any UI review, planning, or concept. For read-only tasks, put the active-mode notice only at the start of the final answer, never in progress messages. For editing tasks, announce before the first edit and omit it from the final answer.
+To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
+<!-- antislop:end -->

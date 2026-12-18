@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/features/seller/presentation/bloc/search/catalog_search_cubit.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// Catalog search box. Debounces input (~300 ms) before querying so we don't
 /// fire a request per keystroke; the × button clears back to the catalog.
@@ -50,26 +51,34 @@ class _SearchFieldState extends State<SearchField> {
       cursorColor: Colors.white,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
-        hintText: 'Пошук',
-        hintStyle: const TextStyle(color: Colors.white70),
+        hintText: 'Назва товару',
+        hintStyle: const TextStyle(color: TillColors.onBarMuted),
         prefixIcon: const Icon(Icons.search, color: Colors.white, size: 20),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: _controller,
           builder: (context, value, _) => value.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Очистити пошук',
                   icon: const Icon(Icons.close, color: Colors.white, size: 20),
                   onPressed: _clear,
                 ),
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(4),
           borderSide: BorderSide.none,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: TillColors.onBarMuted),
+        ),
         filled: true,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        fillColor: const Color(0x26FFFFFF),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
       ),
     );
   }

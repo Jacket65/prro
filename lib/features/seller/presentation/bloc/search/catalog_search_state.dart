@@ -25,8 +25,7 @@ class CatalogSearchResults extends CatalogSearchState
 }
 
 @Freezed(toJson: false)
-class CatalogSearchError extends CatalogSearchState
-    with _$CatalogSearchError {
+class CatalogSearchError extends CatalogSearchState with _$CatalogSearchError {
   const CatalogSearchError(this.message);
 
   final String message;

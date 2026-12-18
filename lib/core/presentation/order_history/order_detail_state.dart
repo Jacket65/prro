@@ -5,8 +5,7 @@ sealed class OrderDetailState {
 }
 
 @Freezed(toJson: false)
-class OrderDetailInitial extends OrderDetailState
-    with _$OrderDetailInitial {
+class OrderDetailInitial extends OrderDetailState with _$OrderDetailInitial {
   const OrderDetailInitial();
 }
 

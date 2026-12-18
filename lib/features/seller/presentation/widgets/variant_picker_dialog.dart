@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/catalog_item.dart';
 import 'package:prro/core/utils/money.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 import 'package:prro/features/seller/presentation/widgets/options_picker_dialog.dart';
 
 /// Modal that lists the variants of a [ProductGroup]
@@ -25,7 +26,7 @@ class VariantPickerDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final variants = group.variants;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       child: SizedBox(
         width: 420,
         child: Padding(
@@ -46,6 +47,7 @@ class VariantPickerDialog extends StatelessWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Закрити',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -54,7 +56,7 @@ class VariantPickerDialog extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Виберіть варіацію',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: TillColors.inkMuted),
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
@@ -74,10 +76,15 @@ class VariantPickerDialog extends StatelessWidget {
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 4,
                             ),
-                            title: Text(variant.name),
+                            minTileHeight: 52,
+                            title: Text(
+                              variant.name,
+                              style: const TextStyle(fontSize: 16),
+                            ),
                             trailing: Text(
                               formatUah(kopecksFromDecimal(variant.price)),
                               style: const TextStyle(
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),

@@ -28,9 +28,7 @@ abstract class BeanGroup with _$BeanGroup {
   const factory BeanGroup({
     @JsonKey(fromJson: parseInt) required int id,
     @JsonKey(fromJson: parseString) required String name,
-    @JsonKey(fromJson: beansFromJson)
-    @Default(<Bean>[])
-    List<Bean> beans,
+    @JsonKey(fromJson: beansFromJson) @Default(<Bean>[]) List<Bean> beans,
   }) = _BeanGroup;
 
   factory BeanGroup.fromJson(Map<String, dynamic> json) =>

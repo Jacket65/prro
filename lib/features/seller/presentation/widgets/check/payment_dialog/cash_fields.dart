@@ -38,7 +38,7 @@ class CashFields extends StatelessWidget {
               vertical: 18,
             ),
             errorText: tooLittle
-                ? 'Недостатньо — потрібно щонайменше ${formatUah(totalKopecks)}'
+                ? 'Недостатньо: потрібно щонайменше ${formatUah(totalKopecks)}'
                 : null,
           ),
         ),

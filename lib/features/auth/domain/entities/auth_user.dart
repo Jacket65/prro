@@ -10,8 +10,6 @@ enum UserRole { cashier, admin, manager }
 
 @Freezed(toJson: false)
 abstract class AuthUser with _$AuthUser {
-  const factory AuthUser({
-    required String username,
-    required UserRole role,
-  }) = _AuthUser;
+  const factory AuthUser({required String username, required UserRole role}) =
+      _AuthUser;
 }

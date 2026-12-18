@@ -118,7 +118,10 @@ class _ShiftDialogState extends State<ShiftDialog> {
                 const SizedBox(height: 12),
                 Text(
                   error,
-                  style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ],

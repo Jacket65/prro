@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/domain/bean.dart';
+import 'package:prro/features/seller/presentation/theme/till_theme.dart';
 
 /// Searchable bean chooser. Opened from the options dialog so a long bean
 /// catalogue stays manageable: type to filter across all groups, or browse by
@@ -59,7 +60,7 @@ class _BeanPickerDialogState extends State<BeanPickerDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       child: SizedBox(
         width: 460,
         height: 560,
@@ -140,7 +141,10 @@ class _BeanPickerDialogState extends State<BeanPickerDialog> {
     }
     if (results.isEmpty) {
       return const Center(
-        child: Text('Нічого не знайдено', style: TextStyle(color: Colors.grey)),
+        child: Text(
+          'Нічого не знайдено',
+          style: TextStyle(color: TillColors.inkMuted),
+        ),
       );
     }
     return ListView(children: results);
@@ -153,7 +157,7 @@ class _BeanPickerDialogState extends State<BeanPickerDialog> {
         name,
         style: const TextStyle(
           fontWeight: FontWeight.bold,
-          color: Colors.grey,
+          color: TillColors.inkMuted,
           fontSize: 13,
         ),
       ),
@@ -168,7 +172,9 @@ class _BeanPickerDialogState extends State<BeanPickerDialog> {
       title: Text(b.name),
       subtitle: group == null ? null : Text(group),
       selected: selected,
-      trailing: selected ? const Icon(Icons.check, color: Colors.green) : null,
+      trailing: selected
+          ? const Icon(Icons.check, color: TillColors.primary)
+          : null,
       onTap: () => Navigator.of(context).pop(b),
     );
   }
