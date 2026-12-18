@@ -203,7 +203,7 @@ class _SellerScreenState extends State<SellerScreen> {
     // dismissing, and the router needs a live context.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) {
-        unawaited(context.router.push(const SellerShiftsHistoryRoute()));
+        unawaited(context.router.push(const SellerOrderHistoryRoute()));
       }
     });
   }

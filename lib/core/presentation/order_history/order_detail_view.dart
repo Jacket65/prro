@@ -54,7 +54,7 @@ class _OrderDetailBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            Chip(label: Text(detail.status)),
+            Chip(label: Text(_statusLabel(detail.status))),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -95,6 +95,13 @@ class _OrderDetailBody extends StatelessWidget {
     );
   }
 }
+
+String _statusLabel(String status) => switch (status) {
+  'completed' => 'Оплачено',
+  'pending' => 'Очікує оплати',
+  'cancelled' => 'Скасовано',
+  _ => status,
+};
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({required this.item});

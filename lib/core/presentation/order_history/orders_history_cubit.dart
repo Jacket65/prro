@@ -77,4 +77,13 @@ class OrdersHistoryCubit extends Cubit<OrdersHistoryState> {
     _order = order;
     await loadFirst();
   }
+
+  /// Changes column and direction together, with one reload instead of the
+  /// two that [setSort] + [setOrder] would make.
+  Future<void> setSorting(String sort, String order) async {
+    if (sort == _sort && order == _order) return;
+    _sort = sort;
+    _order = order;
+    await loadFirst();
+  }
 }

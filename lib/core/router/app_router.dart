@@ -22,9 +22,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: AdminOrdersHistoryRoute.page, guards: [adminGuard]),
     AutoRoute(page: AdminOrderDetailRoute.page, guards: [adminGuard]),
     AutoRoute(page: AdminShiftsHistoryRoute.page, guards: [adminGuard]),
-    AutoRoute(page: SellerShiftsHistoryRoute.page, guards: [adminGuard]),
-    AutoRoute(page: SellerOrdersHistoryRoute.page, guards: [adminGuard]),
-    AutoRoute(page: SellerOrderDetailRoute.page, guards: [adminGuard]),
+    AutoRoute(page: SellerOrderHistoryRoute.page, guards: [adminGuard]),
   ];
 }
 
