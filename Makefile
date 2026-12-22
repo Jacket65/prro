@@ -7,12 +7,15 @@ TARGET_PLATFORM ?= android-arm64
 DEVICE_ARG = $(if $(strip $(DEVICE)),-d "$(DEVICE)",)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps gen analyze test run run-mock run-real check-api apk-mock apk-real
+.PHONY: help devices deps gen analyze test run run-mock run-real check-api apk-mock apk-real
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make <target>\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
-	@printf "\nVariables:\n  API=<url>           Backend API base URL (required for real backend targets)\n  DEVICE=<id>         Flutter device id (optional)\n  TARGET_PLATFORM     Android target platform (default: android-arm64)\n"
-	@printf "\nExamples:\n  make run\n  make run API=https://pos.coffeebeans.space/api/v1\n  make run-real API=https://pos.coffeebeans.space/api/v1 DEVICE=emulator-5554\n  make apk-real API=https://pos.coffeebeans.space/api/v1\n"
+	@printf "\nVariables:\n  API=<url>           Backend API base URL (required for real backend targets)\n  DEVICE=<id>         Flutter device id from \`make devices\` (optional)\n  TARGET_PLATFORM     Android target platform (default: android-arm64)\n"
+	@printf "\nExamples:\n  make devices\n  make run\n  make run API=https://pos.coffeebeans.space/api/v1\n  make run-real API=https://pos.coffeebeans.space/api/v1 DEVICE=emulator-5554\n  make apk-real API=https://pos.coffeebeans.space/api/v1\n"
+
+devices: ## List connected Flutter devices
+	$(FLUTTER) devices
 
 deps: ## Install Flutter dependencies
 	$(FLUTTER) pub get

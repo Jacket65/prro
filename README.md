@@ -21,6 +21,7 @@ flutter pub get
 Run `make help` (or just `make`) to list all targets. Common commands:
 
 ```bash
+make devices                                # list connected Flutter devices
 make deps                                   # flutter pub get
 make gen                                    # dart run build_runner build
 make analyze                                # flutter analyze
@@ -33,8 +34,10 @@ make apk-real API=https://pos.coffeebeans.space/api/v1
 ```
 
 `make run` uses the mock backend unless `API=<url>` is provided, in which case
-it runs against the real backend. Add `DEVICE=<id>` to any run target to select
-a specific Flutter device, and override `TARGET_PLATFORM` for Android builds.
+it runs against the real backend. To pick a device, run `make devices` (same as
+`flutter devices`), note its id from the middle column (for example
+`emulator-5554`), and pass `DEVICE=<id>` to any run target, e.g.
+`make run DEVICE=emulator-5554`. Override `TARGET_PLATFORM` for Android builds.
 
 ## Building
 
