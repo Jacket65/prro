@@ -16,6 +16,26 @@ A Flutter application that supports two backend environments: a **production** b
 flutter pub get
 ```
 
+## Local development with Make
+
+Run `make help` (or just `make`) to list all targets. Common commands:
+
+```bash
+make deps                                   # flutter pub get
+make gen                                    # dart run build_runner build
+make analyze                                # flutter analyze
+make test                                   # flutter test
+make run                                    # run with mock backend
+make run API=https://pos.coffeebeans.space/api/v1  # run with real backend
+make run-real API=https://pos.coffeebeans.space/api/v1
+make apk-mock                               # debug mock APK
+make apk-real API=https://pos.coffeebeans.space/api/v1
+```
+
+`make run` uses the mock backend unless `API=<url>` is provided, in which case
+it runs against the real backend. Add `DEVICE=<id>` to any run target to select
+a specific Flutter device, and override `TARGET_PLATFORM` for Android builds.
+
 ## Building
 
 ### Production APK (real backend)
