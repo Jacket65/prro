@@ -49,6 +49,10 @@ import 'package:prro/features/auth/data/repositories/auth_repository.dart'
     as _i76;
 import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart'
     as _i749;
+import 'package:prro/features/device_security/data/services/platform_device_security_probe.dart'
+    as _i705;
+import 'package:prro/features/device_security/domain/repositories/device_security_probe_i.dart'
+    as _i522;
 import 'package:prro/features/payment/data/mock/payment_repository_mock.dart'
     as _i84;
 import 'package:prro/features/payment/data/repositories/payment_repository_impl.dart'
@@ -124,6 +128,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i766.OrderHistoryRepositoryI>(
       () => _i798.OrderHistoryRepositoryMock(),
       registerFor: {_mock},
+    );
+    gh.lazySingleton<_i522.DeviceSecurityProbeI>(
+      () => _i705.PlatformDeviceSecurityProbe(),
     );
     gh.singleton<_i132.BalanceRepositoryI>(
       () => _i728.BalanceRepositoryMock(),

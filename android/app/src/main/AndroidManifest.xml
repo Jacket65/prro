@@ -2,6 +2,9 @@
 
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- The app runs a runtime NFC check and shows a clear message if absent. -->
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+
     <application
         android:label="prro"
         android:name="${applicationName}"
@@ -64,6 +67,31 @@
                 android:scheme="privatpay"
                 android:host="pay" />
         </intent>
+
+        <!-- Allow root/jailbreak detection to see known root-management apps. -->
+        <package android:name="com.topjohnwu.magisk"/>
+        <package android:name="com.topjohnwu.magisk.debug"/>
+        <package android:name="io.github.vvb2060.magisk"/>
+        <package android:name="me.weishu.kernelsu"/>
+        <package android:name="me.weishu.kernelsu.next"/>
+        <package android:name="eu.chainfire.supersu"/>
+        <package android:name="com.noshufou.android.su"/>
+        <package android:name="com.noshufou.android.su.elite"/>
+        <package android:name="com.koushikdutta.superuser"/>
+        <package android:name="com.thirdparty.superuser"/>
+        <package android:name="com.yellowes.su"/>
+        <package android:name="com.devadvance.rootcloak"/>
+        <package android:name="com.devadvance.rootcloakplus"/>
+        <package android:name="com.formyhm.hideroot"/>
+        <package android:name="com.formyhm.hiderootPremium"/>
+        <package android:name="com.amphoras.hidemyroot"/>
+        <package android:name="com.amphoras.hidemyrootadfree"/>
+        <package android:name="com.saurik.substrate"/>
+        <package android:name="de.robv.android.xposed.installer"/>
+        <package android:name="com.kingroot.kinguser"/>
+        <package android:name="com.kingo.root"/>
+        <package android:name="com.ramdroid.appquarantine"/>
+        <package android:name="com.ramdroid.appquarantinepro"/>
     </queries>
 
 </manifest>
