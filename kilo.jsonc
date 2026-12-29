@@ -1,0 +1,10 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "dart": {
+      "type": "local",
+      "command": ["dart", "mcp-server", "--enable", "run_tests"],
+      "enabled": true
+    }
+  }
+}
