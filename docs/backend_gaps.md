@@ -102,9 +102,28 @@ scoped endpoints, `maybeOutletId` where "no outlet" means "empty result").
 - B9 (no CORS): mobile only. Revisit before any Flutter web build.
 - B10 (`meta.request_id` in debug only): the client ignores `meta` entirely.
 
+### Other unimplemented or unused routes
+
+- `PATCH /variants/{id}` and `DELETE /variants/{id}` are declared in
+  `AdminCatalogRepositoryImpl` but have no UI caller today; `updateProduct` /
+  `deleteProduct` hit routes that do exist and are correct, just unreachable.
+- User create/update/delete and outlet create/update/delete: the backend serves
+  them, the app calls none of them, and no contract declares them
+  (`AuthRepositoryI` is login/restore/logout/currentUser only). Add a contract
+  when the UI needs them.
+
+## Known gaps
+
+- **Terminal charge idempotency.** If the external terminal charge succeeds but
+  `verifyPayment` fails, the flow is not retried idempotently. `placeOrder`
+  idempotency covers only order creation, so this needs server-side
+  correlation.
+
 ## Related
 
-- Known gaps section in `CLAUDE.md` (architecture-level summary).
+- `AGENTS.md` — operating rules, package-first policy, and critical invariants.
+- `docs/ai_tooling.md` — AI tooling contract (Skills, MCPs, hot reload).
+- `docs/architecture.md` — layer rules, flows, backend contract, and conventions.
 - `lib/features/shift/data/repositories/shift_repository_impl.dart` header —
   the shift routes and the `cash_start` note live next to the calls.
 - `lib/features/payment/data/repositories/payment_repository_impl.dart` header —

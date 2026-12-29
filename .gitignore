@@ -46,7 +46,6 @@ app.*.map.json
 
 # Agent skill files are installed from skills-lock.json
 .agents/skills/
-AGENTS.md
 
 # Kilo agent files are local working artifacts
 .kilo/
