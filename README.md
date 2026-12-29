@@ -8,6 +8,7 @@ A Flutter application that supports two backend environments: a **production** b
 
 - Flutter `3.47.5` (or a compatible stable channel; Dart `>=3.13.0`)
 - Java 17 (for Android builds)
+- `make` with a POSIX shell and `awk` (Git Bash/MSYS2 on Windows)
 - An IDE such as VS Code or Android Studio with the Flutter plugin
 
 ### Install dependencies
@@ -23,13 +24,15 @@ Run `make help` (or just `make`) to list all targets. Common commands:
 ```bash
 make devices                                # list connected Flutter devices
 make deps                                   # flutter pub get
-make gen                                    # dart run build_runner build
+make gen                                    # dart run build_runner build --delete-conflicting-outputs
 make analyze                                # flutter analyze
 make test                                   # flutter test
 make run                                    # run with mock backend
+make run SKIP_DEVICE_SECURITY=false         # run with the device security gate enforced
 make run API=https://pos.coffeebeans.space/api/v1  # run with real backend
 make run-real API=https://pos.coffeebeans.space/api/v1
 make apk-mock                               # debug mock APK
+make apk-mock-release                       # release mock APK (ALLOW_MOCK_RELEASE=true)
 make apk-real API=https://pos.coffeebeans.space/api/v1
 ```
 
@@ -39,13 +42,19 @@ it runs against the real backend. To pick a device, run `make devices` (same as
 `emulator-5554`), and pass `DEVICE=<id>` to any run target, e.g.
 `make run DEVICE=emulator-5554`. Override `TARGET_PLATFORM` for Android builds.
 
+Local debug targets default to `SKIP_DEVICE_SECURITY=true` so emulators and
+development devices with developer mode/ADB enabled can run the app. Pass
+`SKIP_DEVICE_SECURITY=false` to exercise the device security gate. Release
+builds always enforce the checks regardless of this flag.
+
 ## Device security checks
 
 At launch (before login) and whenever the app returns from the background, it
 checks the device requirements: Android 9+ or iOS 17.4+, an NFC module, no
 root/jailbreak, and developer mode/USB debugging disabled. A failed check
 blocks the app with the concrete reason and a «Перевірити ще раз» button while
-keeping the current sale intact.
+keeping the current sale intact. The Android/iOS host fails closed when it
+cannot determine developer-mode or debugger state.
 
 For debug builds, checks can be disabled with:
 
@@ -81,6 +90,9 @@ flutter build apk --debug --target-platform=android-arm64 --dart-define=BACKEND_
 
 # release-optimized mock build
 flutter build apk --release --target-platform=android-arm64 --dart-define=BACKEND_TYPE=mock --dart-define=ALLOW_MOCK_RELEASE=true
+
+# or via Make
+make apk-mock-release
 ```
 
 Run the mock backend locally (the default when no `BACKEND_TYPE` is set):

@@ -13,6 +13,8 @@ import UIKit
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
 
+    let didFinish = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
         name: deviceSecurityChannelName,
@@ -33,21 +35,49 @@ import UIKit
           )
           return
         }
-        result(self.collectDeviceSecurity())
+        do {
+          result(try self.collectDeviceSecurity())
+        } catch {
+          result(
+            FlutterError(
+              code: "probe_failed",
+              message: error.localizedDescription,
+              details: nil
+            )
+          )
+        }
       }
     }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    return didFinish
   }
 
-  private func collectDeviceSecurity() -> [String: Any] {
+  private func collectDeviceSecurity() throws -> [String: Any] {
+    guard let developerModeEnabled = isDeveloperModeEnabled() else {
+      throw NSError(
+        domain: "prro.device_security",
+        code: 1,
+        userInfo: [
+          NSLocalizedDescriptionKey: "Unable to determine Developer Mode status"
+        ]
+      )
+    }
+    guard let debuggerAttached = isDebuggerAttached() else {
+      throw NSError(
+        domain: "prro.device_security",
+        code: 2,
+        userInfo: [
+          NSLocalizedDescriptionKey: "Unable to determine debugger status"
+        ]
+      )
+    }
     return [
       "platform": "ios",
       "osVersion": UIDevice.current.systemVersion,
       "hasNfc": NFCNDEFReaderSession.readingAvailable,
       "isCompromised": isJailbroken(),
-      "isDeveloperModeEnabled": isDeveloperModeEnabled(),
-      "isDebugModeEnabled": isDebuggerAttached(),
+      "isDeveloperModeEnabled": developerModeEnabled,
+      "isDebugModeEnabled": debuggerAttached,
     ]
   }
 
@@ -74,6 +104,15 @@ import UIKit
       "/private/var/lib/dpkg/status",
       "/var/lib/cydia",
       "/var/jb",
+      "/var/jb/Applications/Sileo.app",
+      "/var/jb/usr/bin/su",
+      "/var/jb/usr/bin/sshd",
+      "/var/jb/Library/MobileSubstrate/MobileSubstrate.dylib",
+      "/var/jb/Library/MobileSubstrate/DynamicLibraries",
+      "/var/jb/.installed_palera1n",
+      "/var/jb/.installed_dopamine",
+      "/usr/libexec/cydia",
+      "/System/Library/LaunchDaemons/com.saurik.Cydia.Startup.plist",
       "/bin/bash",
     ]
     for path in suspiciousPaths where FileManager.default.fileExists(atPath: path) {
@@ -98,7 +137,7 @@ import UIKit
     return false
   }
 
-  private func isDeveloperModeEnabled() -> Bool {
+  private func isDeveloperModeEnabled() -> Bool? {
     var value: Int32 = 0
     var size = MemoryLayout<Int32>.size
     let result = sysctlbyname(
@@ -108,14 +147,16 @@ import UIKit
       nil,
       0
     )
-    return result == 0 && value == 1
+    guard result == 0 else { return nil }
+    return value != 0
   }
 
-  private func isDebuggerAttached() -> Bool {
+  private func isDebuggerAttached() -> Bool? {
     var info = kinfo_proc()
     var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
     var size = MemoryLayout<kinfo_proc>.stride
     let result = sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0)
-    return result == 0 && (info.kp_proc.p_flag & P_TRACED) != 0
+    guard result == 0 else { return nil }
+    return (info.kp_proc.p_flag & P_TRACED) != 0
   }
 }

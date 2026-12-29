@@ -63,7 +63,14 @@ class _DeviceSecurityGateState extends State<DeviceSecurityGate>
     );
   }
 
-  /// Opaque to pointer events so nothing under the cover can be tapped.
-  Widget _blockingOverlay(Widget child) =>
-      Listener(behavior: HitTestBehavior.opaque, child: child);
+  /// Opaque to pointer, focus, semantics, and back navigation so nothing under
+  /// the cover can be operated while blocked.
+  Widget _blockingOverlay(Widget child) => BlockSemantics(
+    child: ExcludeFocus(
+      child: PopScope(
+        canPop: false,
+        child: Listener(behavior: HitTestBehavior.opaque, child: child),
+      ),
+    ),
+  );
 }

@@ -13,6 +13,7 @@ import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
 import 'package:prro/features/device_security/domain/repositories/device_security_probe_i.dart';
 import 'package:prro/features/device_security/presentation/cubit/device_security_cubit.dart';
+import 'package:prro/features/device_security/presentation/cubit/device_security_state.dart';
 import 'package:prro/features/device_security/presentation/widgets/device_security_gate.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
@@ -89,34 +90,77 @@ class _MyAppState extends State<MyApp> {
             ordersRepository: widget.ordersRepository,
             pendingOrderStore: widget.pendingOrderStore,
             talker: widget.talker,
-          )..add(const AuthStarted());
+          );
           widget.router.adminGuard.authBloc = bloc;
           return bloc;
         },
         child: BlocProvider(
           create: (context) =>
               ShiftCubit(shiftRepository: widget.shiftRepository),
-          child: BlocListener<AuthBloc, AuthState>(
-            listener: (context, state) {
-              if (state is AuthUnauthenticated) {
-                context.read<ShiftCubit>().reset();
+          child: _DeviceSecurityAuthBootstrap(
+            child: BlocListener<AuthBloc, AuthState>(
+              listener: (context, state) {
+                if (state is AuthUnauthenticated) {
+                  context.read<ShiftCubit>().reset();
 
-                if (widget.router.current.name != LoginRoute.name) {
-                  unawaited(widget.router.replaceAll([const LoginRoute()]));
+                  if (widget.router.current.name != LoginRoute.name) {
+                    unawaited(widget.router.replaceAll([const LoginRoute()]));
+                  }
                 }
-              }
-            },
-            child: MaterialApp.router(
-              routerConfig: widget.router.config(),
-              title: 'Prro beta',
-              theme: lightTheme,
-              debugShowCheckedModeBanner: false,
-              builder: (context, child) =>
-                  DeviceSecurityGate(child: child ?? const SizedBox.shrink()),
+              },
+              child: MaterialApp.router(
+                routerConfig: widget.router.config(),
+                title: 'Prro beta',
+                theme: lightTheme,
+                debugShowCheckedModeBanner: false,
+                builder: (context, child) =>
+                    DeviceSecurityGate(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DeviceSecurityAuthBootstrap extends StatefulWidget {
+  const _DeviceSecurityAuthBootstrap({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DeviceSecurityAuthBootstrap> createState() =>
+      _DeviceSecurityAuthBootstrapState();
+}
+
+class _DeviceSecurityAuthBootstrapState
+    extends State<_DeviceSecurityAuthBootstrap> {
+  bool _authStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<DeviceSecurityCubit>().state is DeviceSecurityPassed) {
+      _startAuth();
+    }
+  }
+
+  void _startAuth() {
+    if (_authStarted) return;
+    _authStarted = true;
+    context.read<AuthBloc>().add(const AuthStarted());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<DeviceSecurityCubit, DeviceSecurityState>(
+      listener: (context, state) {
+        if (state is DeviceSecurityPassed) {
+          _startAuth();
+        }
+      },
+      child: widget.child,
     );
   }
 }

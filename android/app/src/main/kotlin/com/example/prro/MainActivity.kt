@@ -43,7 +43,7 @@ class MainActivity : FlutterActivity() {
         return try {
             Settings.Global.getInt(contentResolver, name, 0) != 0
         } catch (_: Exception) {
-            false
+            true
         }
     }
 
@@ -56,6 +56,7 @@ class MainActivity : FlutterActivity() {
             "/sbin/su",
             "/system/bin/su",
             "/system/xbin/su",
+            "/vendor/bin/su",
             "/data/local/xbin/su",
             "/data/local/bin/su",
             "/system/sd/xbin/su",
@@ -70,13 +71,20 @@ class MainActivity : FlutterActivity() {
             "/sbin/.magisk",
             "/data/adb/magisk",
             "/data/adb/modules",
+            "/data/adb/ksu",
+            "/data/adb/ksud",
             "/cache/.disable_magisk",
+            "/dev/.magisk.unblock",
         )
         if (rootPaths.any { File(it).exists() }) return true
+        if (hasSuBinary()) return true
 
         val rootPackages = listOf(
             "com.topjohnwu.magisk",
             "com.topjohnwu.magisk.debug",
+            "io.github.vvb2060.magisk",
+            "me.weishu.kernelsu",
+            "me.weishu.kernelsu.next",
             "eu.chainfire.supersu",
             "com.noshufou.android.su",
             "com.noshufou.android.su.elite",
@@ -97,6 +105,20 @@ class MainActivity : FlutterActivity() {
             "com.ramdroid.appquarantinepro",
         )
         return rootPackages.any { isPackageInstalled(it) }
+    }
+
+    private fun hasSuBinary(): Boolean {
+        val searchDirs = listOf(
+            "/sbin",
+            "/system/sbin",
+            "/system/bin",
+            "/system/xbin",
+            "/vendor/bin",
+            "/su/bin",
+            "/data/local/bin",
+            "/data/local/xbin",
+        ) + (System.getenv("PATH")?.split(":") ?: emptyList())
+        return searchDirs.any { dir -> File(dir, "su").exists() }
     }
 
     @Suppress("DEPRECATION")
