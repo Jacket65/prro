@@ -11,6 +11,9 @@ import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
+import 'package:prro/features/device_security/domain/repositories/device_security_probe_i.dart';
+import 'package:prro/features/device_security/presentation/cubit/device_security_cubit.dart';
+import 'package:prro/features/device_security/presentation/widgets/device_security_gate.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
 import 'package:prro/features/shift/domain/repositories/shift_repository_i.dart';
@@ -27,6 +30,8 @@ class MyApp extends StatefulWidget {
     required this.pendingOrderStore,
     required this.shiftRepository,
     required this.apiClient,
+    required this.deviceSecurityProbe,
+    required this.bypassDeviceSecurity,
     super.key,
   });
 
@@ -38,6 +43,8 @@ class MyApp extends StatefulWidget {
   final PendingOrderStoreI pendingOrderStore;
   final ShiftRepositoryI shiftRepository;
   final ApiClientI apiClient;
+  final DeviceSecurityProbeI deviceSecurityProbe;
+  final bool bypassDeviceSecurity;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -67,34 +74,46 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) {
-        final bloc = AuthBloc(
-          authRepository: widget.authRepository,
-          tokenStorage: widget.tokenStorage,
-          ordersRepository: widget.ordersRepository,
-          pendingOrderStore: widget.pendingOrderStore,
-          talker: widget.talker,
-        )..add(const AuthStarted());
-        widget.router.adminGuard.authBloc = bloc;
-        return bloc;
+        final cubit = DeviceSecurityCubit(
+          probe: widget.deviceSecurityProbe,
+          bypassChecks: widget.bypassDeviceSecurity,
+        );
+        unawaited(cubit.check());
+        return cubit;
       },
       child: BlocProvider(
-        create: (context) =>
-            ShiftCubit(shiftRepository: widget.shiftRepository),
-        child: BlocListener<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if (state is AuthUnauthenticated) {
-              context.read<ShiftCubit>().reset();
+        create: (context) {
+          final bloc = AuthBloc(
+            authRepository: widget.authRepository,
+            tokenStorage: widget.tokenStorage,
+            ordersRepository: widget.ordersRepository,
+            pendingOrderStore: widget.pendingOrderStore,
+            talker: widget.talker,
+          )..add(const AuthStarted());
+          widget.router.adminGuard.authBloc = bloc;
+          return bloc;
+        },
+        child: BlocProvider(
+          create: (context) =>
+              ShiftCubit(shiftRepository: widget.shiftRepository),
+          child: BlocListener<AuthBloc, AuthState>(
+            listener: (context, state) {
+              if (state is AuthUnauthenticated) {
+                context.read<ShiftCubit>().reset();
 
-              if (widget.router.current.name != LoginRoute.name) {
-                unawaited(widget.router.replaceAll([const LoginRoute()]));
+                if (widget.router.current.name != LoginRoute.name) {
+                  unawaited(widget.router.replaceAll([const LoginRoute()]));
+                }
               }
-            }
-          },
-          child: MaterialApp.router(
-            routerConfig: widget.router.config(),
-            title: 'Prro beta',
-            theme: lightTheme,
-            debugShowCheckedModeBanner: false,
+            },
+            child: MaterialApp.router(
+              routerConfig: widget.router.config(),
+              title: 'Prro beta',
+              theme: lightTheme,
+              debugShowCheckedModeBanner: false,
+              builder: (context, child) =>
+                  DeviceSecurityGate(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),

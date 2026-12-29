@@ -39,6 +39,23 @@ it runs against the real backend. To pick a device, run `make devices` (same as
 `emulator-5554`), and pass `DEVICE=<id>` to any run target, e.g.
 `make run DEVICE=emulator-5554`. Override `TARGET_PLATFORM` for Android builds.
 
+## Device security checks
+
+At launch (before login) and whenever the app returns from the background, it
+checks the device requirements: Android 9+ or iOS 17.4+, an NFC module, no
+root/jailbreak, and developer mode/USB debugging disabled. A failed check
+blocks the app with the concrete reason and a «Перевірити ще раз» button while
+keeping the current sale intact.
+
+For debug builds, checks can be disabled with:
+
+```bash
+flutter run --dart-define=SKIP_DEVICE_SECURITY=true
+make run SKIP_DEVICE_SECURITY=true
+```
+
+Release builds ignore this flag and always run the checks.
+
 ## Building
 
 ### Production APK (real backend)
