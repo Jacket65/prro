@@ -7,15 +7,12 @@ import 'package:prro/features/admin/data/repositories/admin_outlet_repository_im
 
 class MockApiClient extends Mock implements ApiClientI {}
 
-Response<dynamic> _response(
-  String path,
-  Object? body, {
-  int status = 200,
-}) => Response<dynamic>(
-  requestOptions: RequestOptions(path: path),
-  statusCode: status,
-  data: body,
-);
+Response<dynamic> _response(String path, Object? body, {int status = 200}) =>
+    Response<dynamic>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: status,
+      data: body,
+    );
 
 DioException _error(String path, int status) => DioException(
   requestOptions: RequestOptions(path: path),
@@ -82,7 +79,9 @@ void main() {
 
   group('error mapping', () {
     test('a 404 maps to an ApiException with the code message', () async {
-      when(() => apiClient.get(any<String>())).thenThrow(_error('/retail-outlets/', 404));
+      when(
+        () => apiClient.get(any<String>()),
+      ).thenThrow(_error('/retail-outlets/', 404));
 
       await expectLater(
         () => repository.fetchOutlets(),
@@ -96,9 +95,9 @@ void main() {
     });
 
     test('a 401 maps to an ApiException with the status', () async {
-      when(() => apiClient.get(any<String>())).thenThrow(
-        _error('/retail-outlets/', 401),
-      );
+      when(
+        () => apiClient.get(any<String>()),
+      ).thenThrow(_error('/retail-outlets/', 401));
 
       await expectLater(
         () => repository.fetchOutlets(),

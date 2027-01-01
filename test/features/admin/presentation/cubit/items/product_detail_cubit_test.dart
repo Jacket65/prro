@@ -161,30 +161,32 @@ void main() {
       expect: () => [isA<ProductDetailLoading>(), isA<ProductDetailError>()],
     );
 
-    test('loadVariants requests both endpoints before awaiting either',
-        () async {
-      // Guards the concurrency: the ingredient list is independent of the
-      // variant list, so awaiting them in sequence doubled the load latency of
-      // this screen. `fetchIngredients` must already be in flight while
-      // `fetchVariants` is still pending.
-      final variants = Completer<List<AdminVariant>>();
-      when(
-        () => repository.fetchVariants(productId: 1),
-      ).thenAnswer((_) => variants.future);
-      stubIngredients();
+    test(
+      'loadVariants requests both endpoints before awaiting either',
+      () async {
+        // Guards the concurrency: the ingredient list is independent of the
+        // variant list, so awaiting them in sequence doubled the load latency
+        // of this screen. `fetchIngredients` must already be in flight while
+        // `fetchVariants` is still pending.
+        final variants = Completer<List<AdminVariant>>();
+        when(
+          () => repository.fetchVariants(productId: 1),
+        ).thenAnswer((_) => variants.future);
+        stubIngredients();
 
-      final cubit = ProductDetailCubit(repository);
-      final pending = cubit.loadVariants(productId: 1, outletId: 1);
-      await Future<void>.delayed(Duration.zero);
+        final cubit = ProductDetailCubit(repository);
+        final pending = cubit.loadVariants(productId: 1, outletId: 1);
+        await Future<void>.delayed(Duration.zero);
 
-      verify(() => repository.fetchIngredients(outletId: 1)).called(1);
+        verify(() => repository.fetchIngredients(outletId: 1)).called(1);
 
-      variants.complete(
-        const [AdminVariant(id: 1, name: 'Малиний', priceKopecks: 2500)],
-      );
-      await pending;
-      expect(cubit.state, isA<ProductDetailLoaded>());
-      await cubit.close();
-    });
+        variants.complete(const [
+          AdminVariant(id: 1, name: 'Малиний', priceKopecks: 2500),
+        ]);
+        await pending;
+        expect(cubit.state, isA<ProductDetailLoaded>());
+        await cubit.close();
+      },
+    );
   });
 }

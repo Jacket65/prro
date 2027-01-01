@@ -31,10 +31,7 @@ enum AccessTokenExpiry {
 /// before.
 ///
 /// [now] is injectable for tests.
-AccessTokenExpiry checkAccessTokenExpiry(
-  String token, {
-  DateTime? now,
-}) {
+AccessTokenExpiry checkAccessTokenExpiry(String token, {DateTime? now}) {
   // A JWT is exactly three base64url segments: header.payload.signature.
   final segments = token.split('.');
   if (segments.length != 3 || segments[1].isEmpty) {

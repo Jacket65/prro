@@ -46,12 +46,12 @@ void main() {
   testWidgets('a catalog tile adds to the cart through the '
       'tree-provided repository', (tester) async {
     final repo = MockItemsRepository();
-    when(() => repo.getVariantOptions(any())).thenAnswer(
-      (_) async => const <OptionGroup>[],
-    );
-    when(() => repo.getVariantBeans(any())).thenAnswer(
-      (_) async => const <BeanGroup>[],
-    );
+    when(
+      () => repo.getVariantOptions(any()),
+    ).thenAnswer((_) async => const <OptionGroup>[]);
+    when(
+      () => repo.getVariantBeans(any()),
+    ).thenAnswer((_) async => const <BeanGroup>[]);
     final orders = MockOrdersBloc(const OrdersInitial());
 
     await tester.pumpWidget(

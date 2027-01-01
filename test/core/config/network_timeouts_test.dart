@@ -10,10 +10,7 @@ void main() {
 
     test('auth is long enough for login plus its outlet fallback', () {
       expect(NetworkTimeouts.auth, const Duration(seconds: 15));
-      expect(
-        NetworkTimeouts.auth,
-        greaterThan(NetworkTimeouts.standard),
-      );
+      expect(NetworkTimeouts.auth, greaterThan(NetworkTimeouts.standard));
     });
 
     test('payment matches the terminal session bound', () {

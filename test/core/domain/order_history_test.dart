@@ -64,9 +64,7 @@ void main() {
 
     test('keeps cash_end as the text the backend sent', () {
       expect(
-        ShiftSummary.fromJson(
-          const {'id': 2, 'cash_end': '100.00'},
-        ).cashEnd,
+        ShiftSummary.fromJson(const {'id': 2, 'cash_end': '100.00'}).cashEnd,
         '100.00',
       );
       expect(
@@ -78,9 +76,9 @@ void main() {
 
     test('a missing or malformed opened_at falls back to now', () {
       expect(
-        ShiftSummary.fromJson(const {'id': 1}).openedAt.isAfter(
-              DateTime.now().subtract(const Duration(minutes: 1)),
-            ),
+        ShiftSummary.fromJson(
+          const {'id': 1},
+        ).openedAt.isAfter(DateTime.now().subtract(const Duration(minutes: 1))),
         isTrue,
       );
       expect(
@@ -91,15 +89,15 @@ void main() {
 
     test('two summaries from the same payload are equal', () {
       Map<String, dynamic> payload() => {
-            'id': 2,
-            'outlet_id': 5,
-            'opened_by': 3,
-            'opened_at': '2024-05-01T18:00:00Z',
-            'closed_by': 4,
-            'closed_at': '2024-05-01T19:00:00Z',
-            'cash_end': '100.00',
-            'status': 'closed',
-          };
+        'id': 2,
+        'outlet_id': 5,
+        'opened_by': 3,
+        'opened_at': '2024-05-01T18:00:00Z',
+        'closed_by': 4,
+        'closed_at': '2024-05-01T19:00:00Z',
+        'cash_end': '100.00',
+        'status': 'closed',
+      };
       expect(
         ShiftSummary.fromJson(payload()),
         ShiftSummary.fromJson(payload()),
@@ -203,10 +201,7 @@ void main() {
     });
 
     test('a missing option quantity decodes as one', () {
-      expect(
-        OrderDetailOption.fromJson(const {'name': 'Молоко'}).quantity,
-        1,
-      );
+      expect(OrderDetailOption.fromJson(const {'name': 'Молоко'}).quantity, 1);
     });
 
     test('a card or nfc method decodes as terminal', () {
@@ -217,24 +212,21 @@ void main() {
           reason: wire,
         );
       }
-      expect(
-        OrderDetailPayment.fromJson(const {}).method,
-        PaymentMethod.cash,
-      );
+      expect(OrderDetailPayment.fromJson(const {}).method, PaymentMethod.cash);
     });
 
     test('two details from the same payload are equal', () {
       Map<String, dynamic> payload() => {
-            'id': 99,
-            'shift_id': 5,
-            'status': 'paid',
-            'created_at': '2024-05-01T12:00:00Z',
-            'total_price': '10.00',
-            'items': [
-              {'name': 'Кава', 'quantity': '2', 'variant_id': 'v1'},
-            ],
-            'payment': {'method': 'cash', 'total': '10.00'},
-          };
+        'id': 99,
+        'shift_id': 5,
+        'status': 'paid',
+        'created_at': '2024-05-01T12:00:00Z',
+        'total_price': '10.00',
+        'items': [
+          {'name': 'Кава', 'quantity': '2', 'variant_id': 'v1'},
+        ],
+        'payment': {'method': 'cash', 'total': '10.00'},
+      };
       expect(OrderDetail.fromJson(payload()), OrderDetail.fromJson(payload()));
       expect(
         OrderDetail.fromJson(payload()),
@@ -245,23 +237,15 @@ void main() {
 
   group('Page equality', () {
     OrderListItem item(int orderId) => OrderListItem(
-          orderId: orderId,
-          createdAt: DateTime(2024, 5),
-          totalKopecks: 100,
-        );
+      orderId: orderId,
+      createdAt: DateTime(2024, 5),
+      totalKopecks: 100,
+    );
 
     test('pages with the same content are equal', () {
       expect(
-        Page<OrderListItem>(
-          items: [item(1)],
-          page: 1,
-          hasNext: false,
-        ),
-        Page<OrderListItem>(
-          items: [item(1)],
-          page: 1,
-          hasNext: false,
-        ),
+        Page<OrderListItem>(items: [item(1)], page: 1, hasNext: false),
+        Page<OrderListItem>(items: [item(1)], page: 1, hasNext: false),
       );
     });
 

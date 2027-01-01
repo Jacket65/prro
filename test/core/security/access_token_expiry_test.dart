@@ -11,9 +11,7 @@ String _jwt(Map<String, dynamic> claims) {
 }
 
 /// `exp` is seconds since the epoch.
-String _jwtExp(DateTime at) => _jwt({
-  'exp': at.millisecondsSinceEpoch ~/ 1000,
-});
+String _jwtExp(DateTime at) => _jwt({'exp': at.millisecondsSinceEpoch ~/ 1000});
 
 void main() {
   final now = DateTime.utc(2026, 1, 1, 12);

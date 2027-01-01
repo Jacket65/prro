@@ -181,10 +181,10 @@ void main() {
           backend.placeOrder(
             items: [
               OrderLineDto(
-              productId: espresso.id,
-              quantity: Decimal.one,
-              options: [],
-            ),
+                productId: espresso.id,
+                quantity: Decimal.one,
+                options: [],
+              ),
             ],
             payment: const PaymentDto(
               method: PaymentMethod.cash,
@@ -209,10 +209,10 @@ void main() {
           backend.placeOrder(
             items: [
               OrderLineDto(
-              productId: espresso.id,
-              quantity: Decimal.one,
-              options: [],
-            ),
+                productId: espresso.id,
+                quantity: Decimal.one,
+                options: [],
+              ),
             ],
             payment: const PaymentDto(
               method: PaymentMethod.terminal,

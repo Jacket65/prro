@@ -108,9 +108,7 @@ void main() {
   });
 
   test('logs the error body when the server answers with an error', () async {
-    when(
-      () => adapter.fetch(any(), any(), any()),
-    ).thenAnswer(
+    when(() => adapter.fetch(any(), any(), any())).thenAnswer(
       (_) async => ResponseBody.fromString(
         '{"error":{"code":"internal_error","message":"empty slice found"}}',
         500,

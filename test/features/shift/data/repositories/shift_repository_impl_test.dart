@@ -227,10 +227,7 @@ void main() {
         decode(_openShiftJson),
         isNot(decode({..._openShiftJson, 'status': 'closed'})),
       );
-      expect(
-        decode(_openShiftJson).hashCode,
-        decode(_openShiftJson).hashCode,
-      );
+      expect(decode(_openShiftJson).hashCode, decode(_openShiftJson).hashCode);
     });
   });
 

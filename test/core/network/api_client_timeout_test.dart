@@ -77,38 +77,42 @@ void main() {
       expect(options.receiveTimeout, NetworkTimeouts.standard);
     });
 
-    test('is forwarded for every verb, alongside headers and idempotency',
-        () async {
-      await apiClient.post('/things', timeout: NetworkTimeouts.auth);
-      await apiClient.patch('/things', timeout: NetworkTimeouts.auth);
-      await apiClient.put('/things', timeout: NetworkTimeouts.auth);
-      await apiClient.delete('/things', timeout: NetworkTimeouts.auth);
+    test(
+      'is forwarded for every verb, alongside headers and idempotency',
+      () async {
+        await apiClient.post('/things', timeout: NetworkTimeouts.auth);
+        await apiClient.patch('/things', timeout: NetworkTimeouts.auth);
+        await apiClient.put('/things', timeout: NetworkTimeouts.auth);
+        await apiClient.delete('/things', timeout: NetworkTimeouts.auth);
 
-      expect(seenRequests.map((o) => o.method), [
-        'POST',
-        'PATCH',
-        'PUT',
-        'DELETE',
-      ]);
-      for (final options in seenRequests) {
+        expect(seenRequests.map((o) => o.method), [
+          'POST',
+          'PATCH',
+          'PUT',
+          'DELETE',
+        ]);
+        for (final options in seenRequests) {
+          expect(options.connectTimeout, NetworkTimeouts.auth);
+          expect(options.receiveTimeout, NetworkTimeouts.auth);
+        }
+      },
+    );
+
+    test(
+      'an explicit timeout does not drop headers or the idempotency key',
+      () async {
+        await apiClient.post(
+          '/things',
+          idempotencyKey: 'key-1',
+          headers: {'X-Test': '1'},
+          timeout: NetworkTimeouts.auth,
+        );
+
+        final options = onlyRequest();
+        expect(options.headers['X-Test'], '1');
+        expect(options.headers['Idempotency-Key'], 'key-1');
         expect(options.connectTimeout, NetworkTimeouts.auth);
-        expect(options.receiveTimeout, NetworkTimeouts.auth);
-      }
-    });
-
-    test('an explicit timeout does not drop headers or the idempotency key',
-        () async {
-      await apiClient.post(
-        '/things',
-        idempotencyKey: 'key-1',
-        headers: {'X-Test': '1'},
-        timeout: NetworkTimeouts.auth,
-      );
-
-      final options = onlyRequest();
-      expect(options.headers['X-Test'], '1');
-      expect(options.headers['Idempotency-Key'], 'key-1');
-      expect(options.connectTimeout, NetworkTimeouts.auth);
-    });
+      },
+    );
   });
 }

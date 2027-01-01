@@ -24,10 +24,7 @@ import 'package:prro/features/payment/domain/repositories/terminal_payment_servi
 /// rather than shown an opaque server error.
 @LazySingleton(as: PaymentRepositoryI, env: [Environment.prod])
 class PaymentRepositoryImpl implements PaymentRepositoryI {
-  PaymentRepositoryImpl({
-    required this._apiClient,
-    required this._outlets,
-  });
+  PaymentRepositoryImpl({required this._apiClient, required this._outlets});
 
   final ApiClientI _apiClient;
   final OutletSession _outlets;

@@ -146,8 +146,11 @@ void main() {
       ),
       expect: () => [
         isA<VariantDetailLoading>(),
-        isA<VariantDetailLoaded>()
-            .having((s) => s.recipe.single.quantity, 'quantity', 3),
+        isA<VariantDetailLoaded>().having(
+          (s) => s.recipe.single.quantity,
+          'quantity',
+          3,
+        ),
       ],
     );
 

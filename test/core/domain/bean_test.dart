@@ -60,17 +60,14 @@ void main() {
 
     test('groups compare their nested beans list', () {
       Map<String, dynamic> payload(int beanId) => {
-            'id': 3,
-            'name': 'Арабіка',
-            'beans': [
-              {'id': beanId, 'name': 'Колумбія'},
-            ],
-          };
+        'id': 3,
+        'name': 'Арабіка',
+        'beans': [
+          {'id': beanId, 'name': 'Колумбія'},
+        ],
+      };
 
-      expect(
-        BeanGroup.fromJson(payload(1)),
-        BeanGroup.fromJson(payload(1)),
-      );
+      expect(BeanGroup.fromJson(payload(1)), BeanGroup.fromJson(payload(1)));
       expect(
         BeanGroup.fromJson(payload(1)),
         isNot(BeanGroup.fromJson(payload(2))),

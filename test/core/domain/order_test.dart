@@ -2,29 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prro/core/domain/order.dart';
 
 Map<String, dynamic> _line() => {
-      'variant_id': 'v1',
-      'name': 'Кава',
-      'quantity': '2',
-      'unit_price': '5.00',
-      'line_total': '10.00',
-      'options': [
-        {'name': 'Молоко'},
-        {'name': 'Сироп'},
-      ],
-    };
+  'variant_id': 'v1',
+  'name': 'Кава',
+  'quantity': '2',
+  'unit_price': '5.00',
+  'line_total': '10.00',
+  'options': [
+    {'name': 'Молоко'},
+    {'name': 'Сироп'},
+  ],
+};
 
 Map<String, dynamic> _payload() => {
-      'order_id': '77',
-      'status': 'paid',
-      'created_at': '2024-05-01T12:00:00Z',
-      'total_price': '12.50',
-      'items': [_line()],
-      'payment': {
-        'method': 'cash',
-        'tendered': '20.00',
-        'change': '7.50',
-      },
-    };
+  'order_id': '77',
+  'status': 'paid',
+  'created_at': '2024-05-01T12:00:00Z',
+  'total_price': '12.50',
+  'items': [_line()],
+  'payment': {'method': 'cash', 'tendered': '20.00', 'change': '7.50'},
+};
 
 void main() {
   group('ReceiptLine.fromJson', () {
@@ -37,8 +33,7 @@ void main() {
     });
 
     test('appends the picked option names in wire order', () {
-      final line =
-          ReceiptLine.fromJson(_line());
+      final line = ReceiptLine.fromJson(_line());
       expect(line.name, 'Кава · Молоко, Сироп');
     });
 
@@ -62,18 +57,9 @@ void main() {
     });
 
     test('two lines from the same payload are equal', () {
-      final line =
-          ReceiptLine.fromJson(_line());
-      expect(
-        line,
-        ReceiptLine.fromJson(_line()),
-      );
-      expect(
-        line,
-        isNot(
-          ReceiptLine.fromJson({..._line(), 'quantity': '3'}),
-        ),
-      );
+      final line = ReceiptLine.fromJson(_line());
+      expect(line, ReceiptLine.fromJson(_line()));
+      expect(line, isNot(ReceiptLine.fromJson({..._line(), 'quantity': '3'})));
     });
   });
 

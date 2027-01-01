@@ -88,12 +88,12 @@ void main() {
   }
 
   void stubRestore({String? accessToken}) {
-    when(() => tokenStorage.hasValidSession()).thenAnswer(
-      (_) async => accessToken != null && accessToken.isNotEmpty,
-    );
-    when(() => tokenStorage.getAccessToken()).thenAnswer(
-      (_) async => accessToken,
-    );
+    when(
+      () => tokenStorage.hasValidSession(),
+    ).thenAnswer((_) async => accessToken != null && accessToken.isNotEmpty);
+    when(
+      () => tokenStorage.getAccessToken(),
+    ).thenAnswer((_) async => accessToken);
   }
 
   group('F9: role parsing', () {
@@ -496,9 +496,10 @@ void main() {
     test('a token with a future exp restores the stored user', () async {
       stubRestore(
         accessToken: _jwt({
-          'exp': DateTime.now()
-              .add(const Duration(hours: 1))
-              .millisecondsSinceEpoch ~/
+          'exp':
+              DateTime.now()
+                  .add(const Duration(hours: 1))
+                  .millisecondsSinceEpoch ~/
               1000,
         }),
       );

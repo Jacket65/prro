@@ -44,9 +44,9 @@ void main() {
     SharedPreferences.setMockInitialValues({'outlet_id': 7});
     final prefs = await SharedPreferences.getInstance();
     repository = PaymentRepositoryImpl(
-    apiClient: apiClient,
-    outlets: OutletSession(prefs),
-  );
+      apiClient: apiClient,
+      outlets: OutletSession(prefs),
+    );
 
     when(
       () => apiClient.post(
@@ -61,43 +61,42 @@ void main() {
         ),
         statusCode: 200,
         data: {
-          'data': {
-            'token': 'jwt-abc',
-            'expires': '2026-01-01T10:00:00Z',
-          },
+          'data': {'token': 'jwt-abc', 'expires': '2026-01-01T10:00:00Z'},
         },
       ),
     );
   });
 
   group('createPaymentToken — endpoint availability', () {
-    test('a 404 (absent route) becomes TerminalPaymentEndpointUnavailable',
-        () async {
-      when(
-        () => apiClient.post(
-          any<String>(),
-          data: any<dynamic>(named: 'data'),
-          timeout: any(named: 'timeout'),
-        ),
-      ).thenThrow(_endpointMissing(status: 404));
+    test(
+      'a 404 (absent route) becomes TerminalPaymentEndpointUnavailable',
+      () async {
+        when(
+          () => apiClient.post(
+            any<String>(),
+            data: any<dynamic>(named: 'data'),
+            timeout: any(named: 'timeout'),
+          ),
+        ).thenThrow(_endpointMissing(status: 404));
 
-      await expectLater(
-        () => repository.createPaymentToken(createRequest),
-        throwsA(
-          isA<TerminalPaymentEndpointUnavailableException>()
-              .having(
-                (e) => e.reason,
-                'reason',
-                PaymentFailureReason.terminalEndpointUnavailable,
-              )
-              .having(
-                (e) => e.message,
-                'message',
-                contains('Оплата терміналом недоступна'),
-              ),
-        ),
-      );
-    });
+        await expectLater(
+          () => repository.createPaymentToken(createRequest),
+          throwsA(
+            isA<TerminalPaymentEndpointUnavailableException>()
+                .having(
+                  (e) => e.reason,
+                  'reason',
+                  PaymentFailureReason.terminalEndpointUnavailable,
+                )
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('Оплата терміналом недоступна'),
+                ),
+          ),
+        );
+      },
+    );
 
     test('a 501 (explicitly not implemented) becomes '
         'TerminalPaymentEndpointUnavailable', () async {
@@ -124,10 +123,13 @@ void main() {
         ),
       ).thenThrow(
         DioException(
-          requestOptions: RequestOptions(path: '/retail-outlets/7/payments/create'),
+          requestOptions: RequestOptions(
+            path: '/retail-outlets/7/payments/create',
+          ),
           response: Response<dynamic>(
-            requestOptions:
-                RequestOptions(path: '/retail-outlets/7/payments/create'),
+            requestOptions: RequestOptions(
+              path: '/retail-outlets/7/payments/create',
+            ),
             statusCode: 500,
             data: {
               'error': {'code': 'internal_error', 'message': 'boom'},

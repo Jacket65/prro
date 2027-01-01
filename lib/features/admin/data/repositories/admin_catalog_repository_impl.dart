@@ -67,10 +67,7 @@ class AdminCatalogRepositoryImpl implements AdminCatalogRepositoryI {
       // Absent pagination leaves the call exactly as it was: no parameter map
       // at all. The map only appears once a caller actually paginates.
       queryParameters: (limit != null || offset != null)
-          ? {
-              'limit': ?limit,
-              'offset': ?offset,
-            }
+          ? {'limit': ?limit, 'offset': ?offset}
           : null,
     );
     return unwrapList(response.data, AdminProduct.fromJson);
@@ -95,17 +92,15 @@ class AdminCatalogRepositoryImpl implements AdminCatalogRepositoryI {
   /// UI caller renames a product yet. Tests pin the request shape so enabling
   /// the action is a UI change only (see "Known gaps" in CLAUDE.md).
   @override
-  Future<AdminProduct> updateProduct({
-    required int id,
-    required String name,
-  }) => dioGuard(() async {
-    final response = await _apiClient.patch(
-      '/products/$id',
-      data: {'name': name},
-    );
-    return await unwrapObject(response.data, AdminProduct.fromJson) ??
-        AdminProduct(id: id, name: name);
-  });
+  Future<AdminProduct> updateProduct({required int id, required String name}) =>
+      dioGuard(() async {
+        final response = await _apiClient.patch(
+          '/products/$id',
+          data: {'name': name},
+        );
+        return await unwrapObject(response.data, AdminProduct.fromJson) ??
+            AdminProduct(id: id, name: name);
+      });
 
   @override
   Future<void> deleteProduct({required int id}) => dioGuard(() async {
@@ -116,9 +111,7 @@ class AdminCatalogRepositoryImpl implements AdminCatalogRepositoryI {
   @override
   Future<List<AdminVariant>> fetchVariants({required int productId}) =>
       dioGuard(() async {
-        final response = await _apiClient.get(
-          '/products/$productId/variants',
-        );
+        final response = await _apiClient.get('/products/$productId/variants');
         return unwrapList(response.data, AdminVariant.fromJson);
       });
 
@@ -181,9 +174,7 @@ class AdminCatalogRepositoryImpl implements AdminCatalogRepositoryI {
   @override
   Future<List<RecipeIngredient>> fetchRecipe({required int variantId}) =>
       dioGuard(() async {
-        final response = await _apiClient.get(
-          '/variants/$variantId/recipe',
-        );
+        final response = await _apiClient.get('/variants/$variantId/recipe');
         return unwrapList(response.data, RecipeIngredient.fromJson);
       });
 

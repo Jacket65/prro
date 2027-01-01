@@ -12,11 +12,10 @@ class AdminUserRepositoryImpl implements AdminUserRepositoryI {
   final ApiClientI _apiClient;
 
   @override
-  Future<List<AdminUser>> fetchUsers({required int outletId}) =>
-      dioGuard(() async {
-        final response = await _apiClient.get(
-          '/retail-outlets/$outletId/users',
-        );
-        return unwrapList(response.data, AdminUser.fromJson);
-      });
+  Future<List<AdminUser>> fetchUsers({required int outletId}) => dioGuard(
+    () async {
+      final response = await _apiClient.get('/retail-outlets/$outletId/users');
+      return unwrapList(response.data, AdminUser.fromJson);
+    },
+  );
 }

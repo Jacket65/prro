@@ -105,7 +105,8 @@ class TerminalLaunchFailedException implements TerminalPaymentException {
 class TerminalPaymentEndpointUnavailableException
     implements TerminalPaymentException {
   const TerminalPaymentEndpointUnavailableException([
-    this.message = 'Оплата терміналом недоступна: сервер не підтримує '
+    this.message =
+        'Оплата терміналом недоступна: сервер не підтримує '
         'такий спосіб оплати. Оберіть готівку.',
   ]);
   @override

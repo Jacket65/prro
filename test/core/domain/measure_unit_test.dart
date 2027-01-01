@@ -36,17 +36,14 @@ void main() {
       }
     });
 
-test('a non-positive step falls back to one, scale still reads the raw '
+    test('a non-positive step falls back to one, scale still reads the raw '
         'string', () {
       for (final step in ['0', '-1', '-0.001']) {
         final unit = MeasureUnit.fromJson({'id': 1, 'step': step});
         expect(unit.step, Decimal.one, reason: 'step: $step');
       }
       // `scale` is derived from the raw text, not from the clamped step.
-      expect(
-        MeasureUnit.fromJson(const {'id': 1, 'step': '-0.001'}).scale,
-        3,
-      );
+      expect(MeasureUnit.fromJson(const {'id': 1, 'step': '-0.001'}).scale, 3);
     });
 
     test('a missing id and name fall back to 0 and the empty string', () {
