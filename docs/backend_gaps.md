@@ -41,18 +41,24 @@ declared in the payment contract but answer 404 (absent route) or 501
 (explicitly unimplemented) — verified by
 `test/features/payment/data/repositories/payment_repository_impl_test.dart`.
 The client keeps the whole feature (interface, service, handler, dialog
-segment) and reports the gap honestly:
+segment) but **ships with card payments disabled**:
 
-- `PaymentRepositoryImpl` maps 404/501 to
-  `TerminalPaymentEndpointUnavailableException`
-  (`lib/features/payment/data/repositories/payment_repository_impl.dart`).
-- `TerminalPaymentHandler` translates it to a `PaymentException` with reason
+- `PaymentConfig.terminalPaymentsEnabled` defaults to off (compile-time
+  `TERMINAL_PAYMENTS_ENABLED`); the dialog disables the terminal segment with
+  "Оплата терміналом тимчасово недоступна.", and `PayOrderUseCase` /
+  `TerminalPaymentHandler` reject terminal requests as defense in depth.
+- When the flag is enabled (tests/Phase 3), `PaymentRepositoryImpl` maps 404/501
+  to `TerminalPaymentEndpointUnavailableException`
+  (`lib/features/payment/data/repositories/payment_repository_impl.dart`), and
+  `TerminalPaymentHandler` translates it to a `PaymentException` with reason
   `terminalEndpointUnavailable` and the wording "Оберіть готівку."
   (`lib/features/seller/domain/payment/handlers/terminal_payment_handler.dart`).
 - The payment dialog shows that message in its error banner and stays on the
   form (`payment_dialog_views_test.dart` pins the outcome).
-- Once the backend implements the two routes this stops firing with no
-  client change.
+- Enabling the flag before the Phase 3 contract/tests is prohibited: until then
+  a charged-but-unconfirmed card sale can still only be parked unresolved, not
+  recovered. Do not remove the flag guard just because the routes start
+  answering.
 
 ### B1 recipe stub: reads are authoritative, writes fail honestly
 
@@ -75,10 +81,19 @@ sent: once the backend binds it, no client change is needed.
 ### B8 pending card orders never appear in history
 
 A terminal order that is placed but not confirmed would be unreachable from
-the app (history lists only completed orders). The client records it locally
-before the charge (`PayOrderUseCase`) and offers a resume banner
-(`PendingOrderBanner`, mounted in the check column and the open-shift gate)
-that finishes the order through `FinishPendingOrderUseCase`.
+the app (history lists only completed orders). The client now persists every
+sale as a `PaymentAttempt` before `POST /orders`
+(`PaymentAttemptStoreI`/`PaymentAttemptStore`, SharedPreferences
+`payment_attempts_v1`), stamped with its owner and carrying the parked cart
+snapshot, idempotency key and method. Before placing, the cart snapshot is
+persisted and the active cart is emptied; pinned attempts are locked and never
+edited, while the empty active cart can serve the next customer. The pending
+banner (`PendingOrderBanner`, mounted in the check column and the open-shift
+gate) refreshes on `OrdersUnresolved`/success and resolves the attempt through
+`FinishPendingOrderUseCase` (confirm for a card order with an id, idempotent
+placement retry for a pinned cash/unknown-order attempt, local reject as the
+last resort). Legacy `pending_order_*` keys migrate into an unresolved attempt
+on first load.
 
 ### B2/B5 empty `code`/`message` on a binding failure
 
@@ -117,7 +132,16 @@ scoped endpoints, `maybeOutletId` where "no outlet" means "empty result").
 - **Terminal charge idempotency.** If the external terminal charge succeeds but
   `verifyPayment` fails, the flow is not retried idempotently. `placeOrder`
   idempotency covers only order creation, so this needs server-side
-  correlation.
+  correlation. Consequently the client pins the attempt unresolved and keeps
+  card payments disabled behind `PaymentConfig.terminalPaymentsEnabled`.
+- **Phase 3 payment contract still to agree.** Before enabling the card flag
+  the backend must provide authoritative, idempotent answers for: the charged
+  amount/cart total (server-side pricing vs client snapshot), a terminal
+  payment status/verification that survives app death, order lookup/recovery
+  for an ambiguous `placeOrder` (including 409/idempotency replay details), and
+  a documented safe retry/recovery outcome for post-launch failures and
+  callbacks. Phase 2 (refresh rotation persistence, startup restore, cart
+  ownership/parking across login shifts) is planned separately.
 
 ## Related
 
