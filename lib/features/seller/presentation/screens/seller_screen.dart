@@ -10,7 +10,7 @@ import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/seller/domain/repositories/balance_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/items_repository_i.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
-import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
+import 'package:prro/features/seller/domain/repositories/payment_attempt_store_i.dart';
 import 'package:prro/features/seller/domain/usecases/finish_pending_order_use_case.dart';
 import 'package:prro/features/seller/domain/usecases/pay_order_use_case.dart';
 import 'package:prro/features/seller/presentation/bloc/balance/balance_cubit.dart';
@@ -84,7 +84,7 @@ class _SellerScreenState extends State<SellerScreen> {
             create: (context) {
               final cubit = PendingOrderCubit(
                 getIt<FinishPendingOrderUseCase>(),
-                getIt<PendingOrderStoreI>(),
+                getIt<PaymentAttemptStoreI>(),
               );
               unawaited(cubit.load());
               return cubit;
@@ -97,18 +97,14 @@ class _SellerScreenState extends State<SellerScreen> {
             // over into the next shift (covers close as well as expiry).
             return BlocListener<OrdersBloc, OrdersState>(
               // The banner resolves once, on mount, so an interruption that
-              // happens *during* this session would otherwise stay invisible:
-              // a failed terminal confirm returns the pending receipt, which
-              // `OrdersBloc` reports as payment success — the sale looks done
-              // while the order is still `pending` and history will never list
-              // it. Re-resolving here is what makes it recoverable without
-              // leaving and re-entering the screen.
-              listenWhen: (prev, curr) => curr is OrdersPaymentSuccess,
+              // happens *during* this session would otherwise stay invisible.
+              // Re-resolving on an unresolved outcome (and after a later
+              // completion) keeps the banner accurate without leaving the
+              // screen.
+              listenWhen: (prev, curr) =>
+                  curr is OrdersUnresolved || curr is OrdersPaymentSuccess,
               listener: (context, state) {
-                final receipt = (state as OrdersPaymentSuccess).receipt;
-                if (receipt.status != 'completed') {
-                  unawaited(context.read<PendingOrderCubit>().load());
-                }
+                unawaited(context.read<PendingOrderCubit>().load());
               },
               child: BlocListener<ShiftCubit, ShiftState>(
                 listenWhen: (prev, curr) => curr is ShiftNone,

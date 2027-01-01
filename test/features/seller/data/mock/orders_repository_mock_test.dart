@@ -46,6 +46,7 @@ void main() {
         method: PaymentMethod.cash,
         tenderedKopecks: 5000,
         idempotencyKey: 'test-key-${DateTime.now().millisecondsSinceEpoch}',
+        lines: ordersRepository.products,
       );
 
       expect(receipt.tenderedKopecks, 5000);
@@ -88,6 +89,7 @@ void main() {
           method: PaymentMethod.terminal,
           tenderedKopecks: 3500,
           idempotencyKey: 'terminal-${DateTime.now().millisecondsSinceEpoch}',
+          lines: ordersRepository.products,
         );
 
         expect(receipt.method, PaymentMethod.terminal);

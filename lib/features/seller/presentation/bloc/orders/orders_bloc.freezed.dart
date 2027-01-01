@@ -13,6 +13,160 @@ part of 'orders_bloc.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$OrdersStarted {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is OrdersStarted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'OrdersStarted()';
+}
+
+
+}
+
+/// @nodoc
+class $OrdersStartedCopyWith<$Res>  {
+$OrdersStartedCopyWith(OrdersStarted _, $Res Function(OrdersStarted) __);
+}
+
+
+/// Adds pattern-matching-related methods to [OrdersStarted].
+extension OrdersStartedPatterns on OrdersStarted {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
 mixin _$AddProduct {
 
 
@@ -751,20 +905,20 @@ $PayOrderCopyWith<PayOrder> get copyWith => _$PayOrderCopyWithImpl<PayOrder>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as PayOrder;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PayOrder&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.tenderedKopecks, _this.tenderedKopecks) || other.tenderedKopecks == _this.tenderedKopecks)&&(identical(other.idempotencyKey, _this.idempotencyKey) || other.idempotencyKey == _this.idempotencyKey));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PayOrder&&(identical(other.attemptId, _this.attemptId) || other.attemptId == _this.attemptId)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.tenderedKopecks, _this.tenderedKopecks) || other.tenderedKopecks == _this.tenderedKopecks));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PayOrder;
-  return Object.hash(runtimeType,_this.method,_this.tenderedKopecks,_this.idempotencyKey);
+  return Object.hash(runtimeType,_this.attemptId,_this.method,_this.tenderedKopecks);
 }
 
 @override
 String toString() {
   final _this = this as PayOrder;
-  return 'PayOrder(method: ${_this.method}, tenderedKopecks: ${_this.tenderedKopecks}, idempotencyKey: ${_this.idempotencyKey})';
+  return 'PayOrder(attemptId: ${_this.attemptId}, method: ${_this.method}, tenderedKopecks: ${_this.tenderedKopecks})';
 }
 
 
@@ -775,7 +929,7 @@ abstract mixin class $PayOrderCopyWith<$Res>  {
   factory $PayOrderCopyWith(PayOrder value, $Res Function(PayOrder) _then) = _$PayOrderCopyWithImpl;
 @useResult
 $Res call({
- PaymentMethod method, int tenderedKopecks, String idempotencyKey
+ String attemptId, PaymentMethod method, int tenderedKopecks
 });
 
 
@@ -792,12 +946,12 @@ class _$PayOrderCopyWithImpl<$Res>
 
 /// Create a copy of PayOrder
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? method = null,Object? tenderedKopecks = null,Object? idempotencyKey = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attemptId = null,Object? method = null,Object? tenderedKopecks = null,}) {
   return _then(PayOrder(
-method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
+as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
 as PaymentMethod,tenderedKopecks: null == tenderedKopecks ? _self.tenderedKopecks : tenderedKopecks // ignore: cast_nullable_to_non_nullable
-as int,idempotencyKey: null == idempotencyKey ? _self.idempotencyKey : idempotencyKey // ignore: cast_nullable_to_non_nullable
-as String,
+as int,
   ));
 }
 
@@ -2415,6 +2569,198 @@ as Decimal,
 
 /// Adds pattern-matching-related methods to [OrdersError].
 extension OrdersErrorPatterns on OrdersError {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+mixin _$OrdersUnresolved {
+
+
+/// Create a copy of OrdersUnresolved
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OrdersUnresolvedCopyWith<OrdersUnresolved> get copyWith => _$OrdersUnresolvedCopyWithImpl<OrdersUnresolved>(this as OrdersUnresolved, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OrdersUnresolved;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrdersUnresolved&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.attemptId, _this.attemptId) || other.attemptId == _this.attemptId)&&(identical(other.method, _this.method) || other.method == _this.method));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as OrdersUnresolved;
+  return Object.hash(runtimeType,_this.message,_this.attemptId,_this.method);
+}
+
+@override
+String toString() {
+  final _this = this as OrdersUnresolved;
+  return 'OrdersUnresolved(message: ${_this.message}, attemptId: ${_this.attemptId}, method: ${_this.method})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OrdersUnresolvedCopyWith<$Res>  {
+  factory $OrdersUnresolvedCopyWith(OrdersUnresolved value, $Res Function(OrdersUnresolved) _then) = _$OrdersUnresolvedCopyWithImpl;
+@useResult
+$Res call({
+ String message, String attemptId, PaymentMethod method
+});
+
+
+
+
+}
+/// @nodoc
+class _$OrdersUnresolvedCopyWithImpl<$Res>
+    implements $OrdersUnresolvedCopyWith<$Res> {
+  _$OrdersUnresolvedCopyWithImpl(this._self, this._then);
+
+  final OrdersUnresolved _self;
+  final $Res Function(OrdersUnresolved) _then;
+
+/// Create a copy of OrdersUnresolved
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? attemptId = null,Object? method = null,}) {
+  return _then(OrdersUnresolved(
+message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
+as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+as PaymentMethod,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OrdersUnresolved].
+extension OrdersUnresolvedPatterns on OrdersUnresolved {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

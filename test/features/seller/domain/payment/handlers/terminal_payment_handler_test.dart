@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:prro/core/config/payment_config.dart';
 import 'package:prro/core/domain/order.dart';
 import 'package:prro/features/payment/data/models/payment_request.dart';
 import 'package:prro/features/payment/data/models/payment_result.dart';
@@ -9,6 +10,7 @@ import 'package:prro/features/payment/domain/repositories/terminal_payment_servi
 import 'package:prro/features/seller/domain/payment/handlers/terminal_payment_handler.dart';
 import 'package:prro/features/seller/domain/payment/payment_method_handler.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
+import 'package:talker/talker.dart';
 
 class MockTerminalService extends Mock
     implements terminal.TerminalPaymentServiceI {}
@@ -38,11 +40,26 @@ void main() {
   late MockTerminalService service;
   late MockOrdersRepository ordersRepository;
   late TerminalPaymentHandler handler;
+  late TerminalPaymentHandler disabledHandler;
+
+  PaymentConfig config({required bool enabled}) => PaymentConfig(
+    Talker(settings: TalkerSettings(useConsoleLogs: false)),
+    terminalPaymentsEnabled: enabled,
+  );
 
   setUp(() {
     service = MockTerminalService();
     ordersRepository = MockOrdersRepository();
-    handler = TerminalPaymentHandler(service, ordersRepository);
+    handler = TerminalPaymentHandler(
+      service,
+      ordersRepository,
+      config(enabled: true),
+    );
+    disabledHandler = TerminalPaymentHandler(
+      service,
+      ordersRepository,
+      config(enabled: false),
+    );
 
     when(
       () => ordersRepository.confirmOrder(any()),
@@ -59,10 +76,44 @@ void main() {
     expect(handler.method, PaymentMethod.terminal);
   });
 
-  test('pay is a no-op (order-first: nothing is charged before the order)', () {
-    expect(() => handler.pay(request), returnsNormally);
-    verifyNoMoreInteractions(service);
-    verifyNoMoreInteractions(ordersRepository);
+  test(
+    'pay is a no-op (order-first: nothing is charged before the order)',
+    () async {
+      await handler.pay(request);
+      verifyNoMoreInteractions(service);
+      verifyNoMoreInteractions(ordersRepository);
+    },
+  );
+
+  group('release flag off', () {
+    test('pay rejects before reaching the terminal service', () async {
+      await expectLater(
+        () => disabledHandler.pay(request),
+        throwsA(
+          isA<PaymentException>()
+              .having(
+                (e) => e.reason,
+                'reason',
+                PaymentFailureReason.terminalEndpointUnavailable,
+              )
+              .having(
+                (e) => e.message,
+                'message',
+                PaymentConfig.terminalUnavailableMessage,
+              ),
+        ),
+      );
+      verifyNoMoreInteractions(service);
+    });
+
+    test('afterOrderCreated never starts a terminal payment', () async {
+      await expectLater(
+        () => disabledHandler.afterOrderCreated(_receipt(), request),
+        throwsA(isA<PaymentException>()),
+      );
+      verifyNever(() => service.startPayment(any()));
+      verifyNever(() => ordersRepository.confirmOrder(any()));
+    });
   });
 
   group('afterOrderCreated', () {
@@ -97,7 +148,7 @@ void main() {
       expect(receipt.status, 'completed');
     });
 
-    test('falls back to the pending receipt when confirm fails', () async {
+    test('a confirm failure is never reported as success', () async {
       when(() => service.startPayment(any())).thenAnswer(
         (_) async => const PaymentResult(success: true, status: 'SUCCESS'),
       );
@@ -105,14 +156,34 @@ void main() {
         () => ordersRepository.confirmOrder(any()),
       ).thenThrow(Exception('confirm 409'));
 
-      final pending = _receipt();
-      final receipt = await handler.afterOrderCreated(pending, request);
+      await expectLater(
+        () => handler.afterOrderCreated(_receipt(), request),
+        throwsA(
+          isA<PaymentException>().having(
+            (e) => e.reason,
+            'reason',
+            PaymentFailureReason.verificationFailed,
+          ),
+        ),
+      );
+    });
 
-      expect(receipt, pending);
+    test('a confirm response that is not completed throws', () async {
+      when(() => service.startPayment(any())).thenAnswer(
+        (_) async => const PaymentResult(success: true, status: 'SUCCESS'),
+      );
+      when(
+        () => ordersRepository.confirmOrder(any()),
+      ).thenAnswer((_) async => _receipt());
+
+      await expectLater(
+        () => handler.afterOrderCreated(_receipt(), request),
+        throwsA(isA<PaymentException>()),
+      );
     });
 
     test(
-      'falls back to the pending receipt when the order id is not an int',
+      'a non-numeric order id is unresolved, not returned as success',
       () async {
         when(() => service.startPayment(any())).thenAnswer(
           (_) async => const PaymentResult(success: true, status: 'SUCCESS'),
@@ -130,9 +201,11 @@ void main() {
           storeName: 'Store',
           cashierName: 'Cashier',
         );
-        final receipt = await handler.afterOrderCreated(pending, request);
 
-        expect(receipt, pending);
+        await expectLater(
+          () => handler.afterOrderCreated(pending, request),
+          throwsA(isA<PaymentException>()),
+        );
         verifyNever(() => ordersRepository.confirmOrder(any()));
       },
     );
@@ -212,36 +285,38 @@ void main() {
       );
     });
 
-    test('TerminalPaymentEndpointUnavailableException keeps its reason and '
-        'cause, so the seller sees an honest "card unavailable" outcome',
-        () async {
-      when(() => service.startPayment(any())).thenThrow(
-        const terminal.TerminalPaymentEndpointUnavailableException(),
-      );
+    test(
+      'TerminalPaymentEndpointUnavailableException keeps its reason and '
+      'cause, so the seller sees an honest "card unavailable" outcome',
+      () async {
+        when(() => service.startPayment(any())).thenThrow(
+          const terminal.TerminalPaymentEndpointUnavailableException(),
+        );
 
-      await expectLater(
-        () => handler.afterOrderCreated(_receipt(), request),
-        throwsA(
-          isA<PaymentException>()
-              .having(
-                (e) => e.reason,
-                'reason',
-                PaymentFailureReason.terminalEndpointUnavailable,
-              )
-              .having(
-                (e) => e.message,
-                'message',
-                contains('Оплата терміналом недоступна'),
-              )
-              .having(
-                (e) => e.cause,
-                'cause',
-                isA<terminal.TerminalPaymentEndpointUnavailableException>(),
-              ),
-        ),
-      );
-      verifyNever(() => ordersRepository.confirmOrder(any()));
-    });
+        await expectLater(
+          () => handler.afterOrderCreated(_receipt(), request),
+          throwsA(
+            isA<PaymentException>()
+                .having(
+                  (e) => e.reason,
+                  'reason',
+                  PaymentFailureReason.terminalEndpointUnavailable,
+                )
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('Оплата терміналом недоступна'),
+                )
+                .having(
+                  (e) => e.cause,
+                  'cause',
+                  isA<terminal.TerminalPaymentEndpointUnavailableException>(),
+                ),
+          ),
+        );
+        verifyNever(() => ordersRepository.confirmOrder(any()));
+      },
+    );
   });
 
   test('terminal TerminalPaymentCancelledException maps to app '

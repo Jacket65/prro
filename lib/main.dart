@@ -13,7 +13,7 @@ import 'package:prro/core/security/token_storage_i.dart';
 import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart';
 import 'package:prro/features/device_security/domain/repositories/device_security_probe_i.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
-import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
+import 'package:prro/features/seller/domain/repositories/payment_attempt_store_i.dart';
 import 'package:prro/features/shift/domain/repositories/shift_repository_i.dart';
 import 'package:talker/talker.dart';
 import 'package:talker_bloc_logger/talker_bloc_logger.dart';
@@ -51,7 +51,7 @@ void main() async {
       authRepository: getIt<AuthRepositoryI>(),
       tokenStorage: getIt<TokenStorageI>(),
       ordersRepository: getIt<OrdersRepositoryI>(),
-      pendingOrderStore: getIt<PendingOrderStoreI>(),
+      paymentAttemptStore: getIt<PaymentAttemptStoreI>(),
       shiftRepository: getIt<ShiftRepositoryI>(),
       deviceSecurityProbe: getIt<DeviceSecurityProbeI>(),
       bypassDeviceSecurity: DeviceSecurityConfig.isBypassEnabled(

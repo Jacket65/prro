@@ -5,7 +5,7 @@ import 'package:prro/features/auth/domain/repositories/auth_repository_i.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
-import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
+import 'package:prro/features/seller/domain/repositories/payment_attempt_store_i.dart';
 import 'package:talker/talker.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
@@ -13,7 +13,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this.authRepository,
     required this.tokenStorage,
     required this.ordersRepository,
-    required this.pendingOrderStore,
+    required this.paymentAttemptStore,
     required this.talker,
   }) : super(const AuthInitial()) {
     on<AuthStarted>(_onAuthStarted, transformer: droppable());
@@ -42,7 +42,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// same reason as the cart: the record was written by the seller who is
   /// leaving, and the next one must not be offered (or be able to confirm)
   /// their order.
-  final PendingOrderStoreI pendingOrderStore;
+  final PaymentAttemptStoreI paymentAttemptStore;
 
   /// Drops the previous session's cart. Called *before* the new session's
   /// first screen can render, so no state in between can observe the old
@@ -69,7 +69,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _tearDownSession() async {
     await _resetSessionState();
     try {
-      await pendingOrderStore.clear();
+      await paymentAttemptStore.clear();
     } on Object catch (e) {
       // The teardown must complete either way; losing a record that is about
       // to become someone else's is the better failure.

@@ -54,6 +54,10 @@ class OrdersRepositoryImpl implements OrdersRepositoryI {
   @override
   void clearProducts() => _cart.clearProducts();
 
+  @override
+  void restoreProducts(List<Product> products) =>
+      _cart.restoreProducts(products);
+
   /// See [OrdersRepositoryI.resetForNewSession] and [Cart.resetForNewSession]:
   /// the cart is the only session-scoped state this singleton holds, so the
   /// reset is the clear — the point is *when* it runs (every login and every
@@ -85,13 +89,15 @@ class OrdersRepositoryImpl implements OrdersRepositoryI {
     required PaymentMethod method,
     required int tenderedKopecks,
     required String idempotencyKey,
+    required List<Product> lines,
   }) => dioGuard(
     () async {
       final outletId = _outlets.id();
       // Backend expects quantities/amounts as decimal STRINGS. The selected
       // bean is just another option, so it folds into the line's `options`
-      // array.
-      final productsJson = _cart.products.map((p) {
+      // array. The lines come from the persisted attempt snapshot, never the
+      // live active cart.
+      final productsJson = lines.map((p) {
         final options = <Map<String, dynamic>>[
           for (final o in p.selectedOptions)
             {'option_id': o.optionId, 'quantity': o.quantity},

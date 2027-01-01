@@ -33,6 +33,10 @@ enum PaymentFailureReason {
   /// generic server error.
   terminalEndpointUnavailable,
 
+  /// The terminal was provably never launched: token/setup failed before the
+  /// launch call or the launch was rejected before opening the terminal app.
+  terminalNotLaunched,
+
   /// A second payment was started while one is already active.
   alreadyInProgress,
 
@@ -46,6 +50,7 @@ final class PaymentException implements Exception {
     this.reason = PaymentFailureReason.unknown,
     this.cause,
     this.stackTrace,
+    this.attemptPinned = false,
   });
 
   /// Human-readable, UI-safe message. Kept required so existing call sites and
@@ -62,6 +67,22 @@ final class PaymentException implements Exception {
 
   /// Original stack trace. Preserved for diagnostics.
   final StackTrace? stackTrace;
+
+  /// Whether the payment attempt that produced this failure was kept pinned.
+  ///
+  /// The UI must not treat a pinned failure as a clean return to the payment
+  /// form: the order/charge outcome is unknown and the attempt's cart snapshot
+  /// stays parked until resolved.
+  final bool attemptPinned;
+
+  /// Whether this failure proves the terminal was never launched, so no card
+  /// charge can have happened.
+  bool get isTerminalNeverLaunched => switch (reason) {
+    PaymentFailureReason.terminalUnavailable ||
+    PaymentFailureReason.terminalEndpointUnavailable ||
+    PaymentFailureReason.terminalNotLaunched => true,
+    _ => false,
+  };
 
   @override
   String toString() => 'PaymentException(${reason.name}): $message';

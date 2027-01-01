@@ -8,6 +8,7 @@ import 'package:prro/core/domain/catalog_item.dart';
 import 'package:prro/core/domain/order.dart';
 import 'package:prro/core/network/api_exception.dart';
 import 'package:prro/features/payment/domain/payment_exceptions.dart';
+import 'package:prro/features/seller/domain/entities/payment_attempt.dart';
 import 'package:prro/features/seller/domain/payment/pay_order_request.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
 import 'package:prro/features/seller/domain/usecases/pay_order_use_case.dart';
@@ -28,20 +29,25 @@ class FakeOrdersRepository extends Fake implements OrdersRepositoryI {
   void clearProducts() => clearProductsCallCount++;
 
   @override
+  void restoreProducts(List<Product> restored) {
+    products = restored;
+  }
+
+  @override
   void resetForNewSession() {
     clearProductsCallCount++;
     products = [];
   }
 }
 
-OrderReceipt _receipt() => OrderReceipt(
+OrderReceipt _receipt({String status = 'completed'}) => OrderReceipt(
   orderId: '1',
   lines: [],
   totalKopecks: 100,
   tenderedKopecks: 100,
   changeKopecks: 0,
   method: PaymentMethod.cash,
-  status: 'paid',
+  status: status,
   issuedAt: DateTime(2024),
   storeName: 'Store',
   cashierName: 'Cashier',
@@ -57,11 +63,12 @@ Product product(String id) => Product(
 
 void main() {
   setUpAll(() {
+    registerFallbackValue(PaymentMethod.cash);
     registerFallbackValue(
       const PayOrderRequest(
+        attemptId: 'attempt-1',
         method: PaymentMethod.cash,
         tenderedKopecks: 0,
-        idempotencyKey: 'k',
       ),
     );
   });
@@ -73,13 +80,19 @@ void main() {
   setUp(() {
     mockPayOrder = MockPayOrderUseCase();
     fakeRepo = FakeOrdersRepository();
+    when(() => mockPayOrder.recover()).thenAnswer((_) async {});
+    when(() => mockPayOrder.currentAttempt).thenReturn(null);
+    when(() => mockPayOrder.discardDraft()).thenAnswer((_) async {});
+    when(
+      () => mockPayOrder.selectDraftMethod(any(), any()),
+    ).thenAnswer((inv) async => inv.positionalArguments[0] as PaymentAttempt);
     bloc = OrdersBloc(ordersRepository: fakeRepo, payOrder: mockPayOrder);
   });
 
   const request = PayOrder(
+    attemptId: 'attempt-1',
     method: PaymentMethod.cash,
     tenderedKopecks: 100,
-    idempotencyKey: 'key',
   );
 
   test('pay order emits OrdersPaymentProcessing while in flight', () async {
@@ -95,18 +108,38 @@ void main() {
   });
 
   blocTest<OrdersBloc, OrdersState>(
-    'success emits OrdersPaymentSuccess and clears the cart',
+    'completed success emits OrdersPaymentSuccess and leaves the next sale '
+    'cart untouched',
     build: () {
       when(() => mockPayOrder(any())).thenAnswer((_) async => _receipt());
       return bloc;
     },
     act: (b) => b.add(request),
     expect: () => [isA<OrdersPaymentProcessing>(), isA<OrdersPaymentSuccess>()],
-    verify: (_) => expect(fakeRepo.clearProductsCallCount, 1),
+    verify: (_) => expect(fakeRepo.clearProductsCallCount, 0),
   );
 
   blocTest<OrdersBloc, OrdersState>(
-    'PaymentCancelledException returns to the form (no OrdersError)',
+    'a non-completed receipt emits OrdersUnresolved and is not success',
+    build: () {
+      when(
+        () => mockPayOrder(any()),
+      ).thenAnswer((_) async => _receipt(status: 'pending'));
+      return bloc;
+    },
+    act: (b) => b.add(request),
+    expect: () => [
+      isA<OrdersPaymentProcessing>(),
+      isA<OrdersUnresolved>().having(
+        (s) => s.attemptId,
+        'attemptId',
+        'attempt-1',
+      ),
+    ],
+  );
+
+  blocTest<OrdersBloc, OrdersState>(
+    'PaymentCancelledException emits OrdersUnresolved, not the editable form',
     build: () {
       when(
         () => mockPayOrder(any()),
@@ -114,7 +147,14 @@ void main() {
       return bloc;
     },
     act: (b) => b.add(request),
-    expect: () => [isA<OrdersPaymentProcessing>(), isA<OrdersUpdated>()],
+    expect: () => [
+      isA<OrdersPaymentProcessing>(),
+      isA<OrdersUnresolved>().having(
+        (s) => s.attemptId,
+        'attemptId',
+        'attempt-1',
+      ),
+    ],
     verify: (_) => expect(fakeRepo.clearProductsCallCount, 0),
   );
 
@@ -155,6 +195,23 @@ void main() {
       final error = b.state as OrdersError;
       expect(error.message, 'boom');
     },
+  );
+
+  blocTest<OrdersBloc, OrdersState>(
+    'a pinned PaymentException emits OrdersUnresolved',
+    build: () {
+      when(
+        () => mockPayOrder(any()),
+      ).thenThrow(const PaymentException('unknown', attemptPinned: true));
+      return bloc;
+    },
+    act: (b) => b.add(request),
+    expect: () => [
+      isA<OrdersPaymentProcessing>(),
+      isA<OrdersUnresolved>()
+          .having((s) => s.message, 'message', 'unknown')
+          .having((s) => s.attemptId, 'attemptId', 'attempt-1'),
+    ],
   );
 
   blocTest<OrdersBloc, OrdersState>(
@@ -200,28 +257,31 @@ void main() {
       expect(bloc.state, isA<OrdersPaymentSuccess>());
     });
 
-    test('retry after failure reaches success and clears the cart', () async {
-      var attempt = 0;
-      when(() => mockPayOrder(any())).thenAnswer((_) async {
-        attempt++;
-        if (attempt == 1) throw const PaymentException('first try failed');
-        return _receipt();
-      });
+    test(
+      'retry after failure reaches success without clearing live cart',
+      () async {
+        var attempt = 0;
+        when(() => mockPayOrder(any())).thenAnswer((_) async {
+          attempt++;
+          if (attempt == 1) throw const PaymentException('first try failed');
+          return _receipt();
+        });
 
-      bloc.add(request);
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state, isA<OrdersError>());
-      expect(
-        fakeRepo.clearProductsCallCount,
-        0,
-        reason: 'failed payment must not clear products',
-      );
+        bloc.add(request);
+        await Future<void>.delayed(Duration.zero);
+        expect(bloc.state, isA<OrdersError>());
+        expect(
+          fakeRepo.clearProductsCallCount,
+          0,
+          reason: 'failed payment must not clear products',
+        );
 
-      bloc.add(request);
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state, isA<OrdersPaymentSuccess>());
-      expect(fakeRepo.clearProductsCallCount, 1);
-    });
+        bloc.add(request);
+        await Future<void>.delayed(Duration.zero);
+        expect(bloc.state, isA<OrdersPaymentSuccess>());
+        expect(fakeRepo.clearProductsCallCount, 0);
+      },
+    );
 
     test(
       'CancelPayment delegates to the use case and returns to the form',
@@ -240,7 +300,7 @@ void main() {
 
         completer.completeError(const PaymentCancelledException());
         await Future<void>.delayed(Duration.zero);
-        expect(bloc.state, isA<OrdersUpdated>());
+        expect(bloc.state, isA<OrdersUnresolved>());
       },
     );
 
@@ -264,7 +324,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(bloc.state, isA<OrdersPaymentSuccess>());
-      expect(fakeRepo.clearProductsCallCount, 1);
+      expect(fakeRepo.clearProductsCallCount, 0);
     });
 
     test(
@@ -285,6 +345,37 @@ void main() {
       },
     );
   });
+
+  test(
+    'ensurePaymentAttempt reserves the draft and exposes activeAttempt',
+    () async {
+      final draft = PaymentAttempt(
+        attemptId: 'attempt-1',
+        idempotencyKey: 'key-1',
+        method: PaymentMethod.cash,
+        cartSnapshot: const [],
+        totalKopecks: 100,
+        tenderedKopecks: 100,
+        ownerUsername: 'cashier',
+        hadAmbiguousOutcome: false,
+        status: PaymentAttemptStatus.draft,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      when(
+        () => mockPayOrder.ensureDraft(method: any(named: 'method')),
+      ).thenAnswer((_) async => draft);
+      when(() => mockPayOrder.currentAttempt).thenReturn(draft);
+
+      final attempt = await bloc.ensurePaymentAttempt();
+
+      expect(attempt, draft);
+      expect(bloc.activeAttempt, draft);
+      verify(
+        () => mockPayOrder.ensureDraft(method: any(named: 'method')),
+      ).called(1);
+    },
+  );
 
   group('state equality', () {
     test('OrdersError compares the cart, not just the message', () {

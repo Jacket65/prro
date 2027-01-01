@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 // so the test must host the widget with its `MaterialApp` too.
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:prro/core/domain/order.dart';
 import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/finish_pending_order_state.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/pending_order_cubit.dart';
@@ -50,7 +51,9 @@ void main() {
     await tester.pumpWidget(
       _host(
         PendingOrderReady(
+          attemptId: 'attempt-1',
           orderId: '1042',
+          method: PaymentMethod.terminal,
           createdAt: _createdAt,
           totalKopecks: 45000,
         ),
@@ -59,6 +62,10 @@ void main() {
 
     expect(find.text('Незавершена оплата карткою №1042'), findsOneWidget);
     expect(find.text(formatUah(45000)), findsOneWidget);
+    expect(
+      find.text('Товари цього замовлення заблоковано до завершення оплати.'),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(FilledButton, 'Завершити'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Відхилити'), findsOneWidget);
   });
@@ -67,7 +74,14 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _host(PendingOrderReady(orderId: '1042', createdAt: _createdAt)),
+      _host(
+        PendingOrderReady(
+          attemptId: 'attempt-1',
+          orderId: '1042',
+          method: PaymentMethod.terminal,
+          createdAt: _createdAt,
+        ),
+      ),
     );
 
     expect(find.text('Незавершена оплата карткою №1042'), findsOneWidget);
@@ -83,7 +97,9 @@ void main() {
     await tester.pumpWidget(
       _host(
         PendingOrderReady(
+          attemptId: 'attempt-1',
           orderId: '1042',
+          method: PaymentMethod.terminal,
           createdAt: _createdAt,
           message: 'Не вдалося підтвердити оплату. Спробувати ще раз?',
         ),
@@ -95,6 +111,24 @@ void main() {
       findsOneWidget,
     );
     expect(find.widgetWithText(FilledButton, 'Завершити'), findsOneWidget);
+  });
+
+  testWidgets('shows a generic title for a pinned cash attempt', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        PendingOrderReady(
+          attemptId: 'attempt-1',
+          orderId: 'attempt-1',
+          method: PaymentMethod.cash,
+          createdAt: _createdAt,
+          totalKopecks: 45000,
+        ),
+      ),
+    );
+
+    expect(find.text('Незавершена оплата №attempt-1'), findsOneWidget);
   });
 
   testWidgets('shows a notice with no actions', (tester) async {

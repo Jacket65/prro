@@ -23,6 +23,10 @@ class FormView extends StatelessWidget {
     required this.errorMessage,
     required this.onCancel,
     required this.onPay,
+    this.terminalEnabled = true,
+    this.terminalUnavailableMessage,
+    this.methodLocked = false,
+    this.methodLockMessage,
     super.key,
   });
 
@@ -35,16 +39,34 @@ class FormView extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback onCancel;
   final VoidCallback onPay;
+  final bool terminalEnabled;
+  final String? terminalUnavailableMessage;
+  final bool methodLocked;
+  final String? methodLockMessage;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AmountRow(totalKopecks: totalKopecks),
         const SizedBox(height: 16),
-        MethodSelector(method: method, onChanged: onMethodChanged),
+        MethodSelector(
+          method: method,
+          onChanged: onMethodChanged,
+          terminalEnabled: terminalEnabled,
+          locked: methodLocked,
+        ),
+        if (!terminalEnabled && terminalUnavailableMessage != null) ...[
+          const SizedBox(height: 8),
+          Text(terminalUnavailableMessage!, style: theme.textTheme.bodySmall),
+        ],
+        if (methodLocked && methodLockMessage != null) ...[
+          const SizedBox(height: 8),
+          Text(methodLockMessage!, style: theme.textTheme.bodySmall),
+        ],
         const SizedBox(height: 20),
         if (method == PaymentMethod.cash)
           CashFields(

@@ -64,6 +64,15 @@ class Cart {
 
   void clearProducts() => _products.clear();
 
+  /// Replaces the active cart with a parked snapshot (e.g. after a definite
+  /// no-order failure or a never-launched card attempt). The snapshot lines
+  /// themselves are never mutated in place.
+  void restoreProducts(List<Product> products) {
+    _products
+      ..clear()
+      ..addAll(products);
+  }
+
   /// Drops the whole cart. The repository singleton lives across logins, so
   /// this runs at every login and every session end (logout, expiry, admin
   /// re-login): the *when* is the owner's concern; the clear itself is this

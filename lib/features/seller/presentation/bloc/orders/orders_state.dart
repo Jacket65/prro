@@ -61,3 +61,19 @@ class OrdersError extends OrdersState with _$OrdersError {
   /// Live cart total in exact UAH; rendered at kopecks by the pay button.
   final Decimal total;
 }
+
+/// The payment attempt stayed pinned: the order/charge outcome is unknown or
+/// unconfirmed. The parked cart snapshot is kept in the attempt store and is
+/// not available for editing/charging again until resolved.
+@Freezed(toJson: false)
+class OrdersUnresolved extends OrdersState with _$OrdersUnresolved {
+  const OrdersUnresolved({
+    required this.message,
+    required this.attemptId,
+    required this.method,
+  });
+
+  final String message;
+  final String attemptId;
+  final PaymentMethod method;
+}

@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prro/core/utils/money.dart';
+import 'package:prro/features/payment/domain/payment_exceptions.dart';
+import 'package:prro/features/seller/domain/entities/payment_attempt.dart';
 import 'package:prro/features/seller/presentation/bloc/balance/balance_cubit.dart';
 import 'package:prro/features/seller/presentation/bloc/orders/orders_bloc.dart';
 import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/payment_dialog.dart';
@@ -11,7 +13,8 @@ import 'package:prro/features/seller/presentation/widgets/check/payment_dialog/p
 export 'package:prro/features/seller/presentation/widgets/check/payment_dialog/payment_dialog.dart';
 
 /// The green "ОПЛАТА" bar. Tapping it opens the payment modal — the modal
-/// receives the current total, and the two blocs it drives (orders and
+/// receives the current total and the persisted attempt (which owns the key,
+/// method and parked cart snapshot), and the two blocs it drives (orders and
 /// balance) travel with it.
 class CheckPayButton extends StatelessWidget {
   const CheckPayButton({super.key});
@@ -53,8 +56,21 @@ class CheckPayButton extends StatelessWidget {
   Future<void> _openPaymentDialog(
     BuildContext sellerContext,
     int totalKopecks,
-  ) {
-    return showDialog(
+  ) async {
+    final ordersBloc = sellerContext.read<OrdersBloc>();
+    final PaymentAttempt attempt;
+    try {
+      attempt = await ordersBloc.ensurePaymentAttempt();
+    } on PaymentException catch (e) {
+      if (!sellerContext.mounted) return;
+      ScaffoldMessenger.maybeOf(
+        sellerContext,
+      )?.showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (!sellerContext.mounted) return;
+
+    await showDialog<void>(
       context: sellerContext,
       barrierDismissible: false,
       builder: (dialogContext) {
@@ -63,7 +79,12 @@ class CheckPayButton extends StatelessWidget {
             BlocProvider.value(value: sellerContext.read<OrdersBloc>()),
             BlocProvider.value(value: sellerContext.read<BalanceCubit>()),
           ],
-          child: PaymentDialog(totalKopecks: totalKopecks),
+          child: PaymentDialog(
+            totalKopecks: totalKopecks,
+            attemptId: attempt.attemptId,
+            initialMethod: attempt.method,
+            attemptLocked: attempt.isLocked,
+          ),
         );
       },
     );

@@ -46,6 +46,10 @@ class OrdersRepositoryMock implements OrdersRepositoryI {
   @override
   void clearProducts() => _cart.clearProducts();
 
+  @override
+  void restoreProducts(List<Product> products) =>
+      _cart.restoreProducts(products);
+
   /// Kept identical to the prod implementation (see
   /// [OrdersRepositoryI.resetForNewSession]): both forward to the same
   /// [Cart.resetForNewSession], so the mock resets exactly like production.
@@ -65,10 +69,11 @@ class OrdersRepositoryMock implements OrdersRepositoryI {
     required PaymentMethod method,
     required int tenderedKopecks,
     required String idempotencyKey,
+    required List<Product> lines,
   }) async {
     try {
       final receipt = await _backend.placeOrder(
-        items: _cart.products.map((p) {
+        items: lines.map((p) {
           return OrderLineDto(
             productId: p.id,
             // As the client sends it: the raw decimal quantity. Converting

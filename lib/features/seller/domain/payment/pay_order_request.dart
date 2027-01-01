@@ -1,19 +1,24 @@
 import 'package:prro/core/domain/order.dart';
 
-/// UI → application request to pay for the current cart.
+/// UI → application request to pay for a payment attempt.
 ///
-/// Carries exactly what `OrdersBloc` knows at pay time: the chosen method, the
-/// tendered amount, and the idempotency key generated when the payment dialog
-/// opened. The charge amount is derived inside `PayOrderUseCase` from the live
-/// cart total, so no `amount` field is duplicated here.
+/// The idempotency key, method and cart snapshot are owned by the persisted
+/// attempt, not the dialog; the request only names the attempt and carries the
+/// cashier's tendered amount for this click.
 final class PayOrderRequest {
   const PayOrderRequest({
+    required this.attemptId,
     required this.method,
     required this.tenderedKopecks,
-    required this.idempotencyKey,
   });
 
+  /// The persisted attempt (draft or pinned) this payment belongs to.
+  final String attemptId;
+
+  /// The method the cashier selected in the dialog. For a pinned attempt this
+  /// must match the attempt's method; switching while the outcome is unknown
+  /// is rejected.
   final PaymentMethod method;
+
   final int tenderedKopecks;
-  final String idempotencyKey;
 }

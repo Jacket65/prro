@@ -335,20 +335,20 @@ $PendingOrderReadyCopyWith<PendingOrderReady> get copyWith => _$PendingOrderRead
 @override
 bool operator ==(Object other) {
   final _this = this as PendingOrderReady;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingOrderReady&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.totalKopecks, _this.totalKopecks) || other.totalKopecks == _this.totalKopecks)&&(identical(other.message, _this.message) || other.message == _this.message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingOrderReady&&(identical(other.attemptId, _this.attemptId) || other.attemptId == _this.attemptId)&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.totalKopecks, _this.totalKopecks) || other.totalKopecks == _this.totalKopecks)&&(identical(other.message, _this.message) || other.message == _this.message));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PendingOrderReady;
-  return Object.hash(runtimeType,_this.orderId,_this.createdAt,_this.totalKopecks,_this.message);
+  return Object.hash(runtimeType,_this.attemptId,_this.orderId,_this.method,_this.createdAt,_this.totalKopecks,_this.message);
 }
 
 @override
 String toString() {
   final _this = this as PendingOrderReady;
-  return 'PendingOrderReady(orderId: ${_this.orderId}, createdAt: ${_this.createdAt}, totalKopecks: ${_this.totalKopecks}, message: ${_this.message})';
+  return 'PendingOrderReady(attemptId: ${_this.attemptId}, orderId: ${_this.orderId}, method: ${_this.method}, createdAt: ${_this.createdAt}, totalKopecks: ${_this.totalKopecks}, message: ${_this.message})';
 }
 
 
@@ -359,7 +359,7 @@ abstract mixin class $PendingOrderReadyCopyWith<$Res>  {
   factory $PendingOrderReadyCopyWith(PendingOrderReady value, $Res Function(PendingOrderReady) _then) = _$PendingOrderReadyCopyWithImpl;
 @useResult
 $Res call({
- String orderId, DateTime createdAt, int? totalKopecks, String? message
+ String attemptId, String orderId, PaymentMethod method, DateTime createdAt, int? totalKopecks, String? message
 });
 
 
@@ -376,10 +376,12 @@ class _$PendingOrderReadyCopyWithImpl<$Res>
 
 /// Create a copy of PendingOrderReady
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? orderId = null,Object? createdAt = null,Object? totalKopecks = freezed,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attemptId = null,Object? orderId = null,Object? method = null,Object? createdAt = null,Object? totalKopecks = freezed,Object? message = freezed,}) {
   return _then(PendingOrderReady(
-orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
+as String,orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
+as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+as PaymentMethod,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,totalKopecks: freezed == totalKopecks ? _self.totalKopecks : totalKopecks // ignore: cast_nullable_to_non_nullable
 as int?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,

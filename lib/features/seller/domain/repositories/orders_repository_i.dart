@@ -26,6 +26,10 @@ abstract interface class OrdersRepositoryI {
   /// and must also be safe to call when the session is being torn down.
   void clearProducts();
 
+  /// Replaces the active cart with a parked snapshot after a definite
+  /// no-order/no-charge release.
+  void restoreProducts(List<Product> products);
+
   /// Drops the cart **and any per-session residue** it carries, e.g. an order
   /// placed against a shift that is no longer this seller's.
   ///
@@ -47,8 +51,12 @@ abstract interface class OrdersRepositoryI {
     Decimal? quantity,
   });
 
-  /// Sends the current cart to the backend (`POST /retail-outlets/{id}/orders`).
-  /// Prices and totals are computed server-side; the receipt is authoritative.
+  /// Sends [lines] to the backend (`POST /retail-outlets/{id}/orders`).
+  ///
+  /// [lines] is the persisted attempt's cart snapshot, never the live active
+  /// cart: a retry/reopened dialog must send the same items even if the
+  /// cashier started another sale in the meantime. Prices and totals are
+  /// computed server-side; the receipt is authoritative.
   ///
   /// Throws [ShiftClosedException] when the backend answers 404 because the
   /// seller's shift is no longer open (it can be closed from another device
@@ -60,6 +68,7 @@ abstract interface class OrdersRepositoryI {
     required PaymentMethod method,
     required int tenderedKopecks,
     required String idempotencyKey,
+    required List<Product> lines,
   });
 
   /// Confirms a pending (card/terminal) order: `POST /orders/{id}/confirm`.

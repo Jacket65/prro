@@ -146,6 +146,7 @@ void main() {
         method: PaymentMethod.cash,
         tenderedKopecks: _overTenderKopecks,
         idempotencyKey: 'k1',
+        lines: repo.products,
       );
 
       final body = capturedBody();
@@ -166,6 +167,7 @@ void main() {
         method: PaymentMethod.terminal,
         tenderedKopecks: _overTenderKopecks,
         idempotencyKey: 'k2',
+        lines: repo.products,
       );
 
       final body = capturedBody();
@@ -183,6 +185,7 @@ void main() {
           method: PaymentMethod.cash,
           tenderedKopecks: _overTenderKopecks,
           idempotencyKey: 'k3',
+          lines: repo.products,
         );
 
         verify(
@@ -203,6 +206,7 @@ void main() {
         method: PaymentMethod.cash,
         tenderedKopecks: _overTenderKopecks,
         idempotencyKey: 'k-over',
+        lines: repo.products,
       );
 
       expect(receipt.totalKopecks, _totalKopecks);
@@ -215,6 +219,7 @@ void main() {
         method: PaymentMethod.cash,
         tenderedKopecks: _exactTenderKopecks,
         idempotencyKey: 'k-exact',
+        lines: repo.products,
       );
 
       expect(receipt.totalKopecks, _totalKopecks);
@@ -238,6 +243,7 @@ void main() {
             method: PaymentMethod.cash,
             tenderedKopecks: _overTenderKopecks,
             idempotencyKey: 'k5',
+            lines: repo.products,
           ),
           throwsA(isA<ShiftClosedException>()),
         );
@@ -260,6 +266,7 @@ void main() {
             method: PaymentMethod.terminal,
             tenderedKopecks: _overTenderKopecks,
             idempotencyKey: 'k6',
+            lines: repo.products,
           ),
           throwsA(isA<ShiftClosedException>()),
         );
@@ -280,6 +287,7 @@ void main() {
           method: PaymentMethod.cash,
           tenderedKopecks: _overTenderKopecks,
           idempotencyKey: 'k7',
+          lines: repo.products,
         ),
         throwsA(
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 500),
@@ -291,16 +299,17 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       repo = OrdersRepositoryImpl(
-      apiClient: apiClient,
-      prefs: prefs,
-      outlets: OutletSession(prefs),
-    );
+        apiClient: apiClient,
+        prefs: prefs,
+        outlets: OutletSession(prefs),
+      );
 
       expect(
         () => repo.placeOrder(
           method: PaymentMethod.cash,
           tenderedKopecks: _overTenderKopecks,
           idempotencyKey: 'k4',
+          lines: repo.products,
         ),
         throwsA(isA<ApiException>()),
       );
@@ -363,6 +372,7 @@ void main() {
           method: PaymentMethod.cash,
           tenderedKopecks: totalKopecks,
           idempotencyKey: 'k-total',
+          lines: repo.products,
         );
         expect(capturedBody()['payment'], {
           'method': 'cash',

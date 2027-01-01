@@ -100,6 +100,9 @@ class TerminalPaymentService implements TerminalPaymentServiceI {
     );
     Timer? timer;
     StreamSubscription<Uri>? subscription;
+    // Distinguishes a failure before the terminal app was launched (provably
+    // no card charge) from any post-launch failure (charge outcome unknown).
+    var terminalLaunched = false;
 
     try {
       final token = await _paymentRepository.createPaymentToken(request);
@@ -142,6 +145,7 @@ class TerminalPaymentService implements TerminalPaymentServiceI {
           orderId: sessionId,
           merchantId: request.metadata?['merchantId']?.toString(),
         );
+        terminalLaunched = true;
         _talker.info('🟢 [Terminal Payment] Terminal launched successfully');
 
         // Only arm the callback timeout if the payment is still unresolved
@@ -179,9 +183,7 @@ class TerminalPaymentService implements TerminalPaymentServiceI {
       // taken solely from the `verifyPayment` result, never from the callback
       // status.
       final result = await _paymentRepository.verifyPayment(transactionId);
-      _talker.info(
-        '🟢 [Terminal Payment] Verification complete: $result',
-      );
+      _talker.info('🟢 [Terminal Payment] Verification complete: $result');
 
       return result;
     } on TerminalLaunchException catch (e) {
@@ -200,11 +202,14 @@ class TerminalPaymentService implements TerminalPaymentServiceI {
       // Anything else (repository/network/deep-link failures, the subscription
       // stream error that reached `await completer.future`, etc.) is an
       // unexpected internal error. Translate so no implementation-specific
-      // exception crosses the boundary.
+      // exception crosses the boundary. A failure before the terminal was
+      // launched is provably no-charge; after launch the outcome is unknown.
       _talker.error('🔴 [Terminal Payment] Unexpected payment error', e, st);
       throw PaymentOperationException(
         'Сталася неочікувана помилка оплати.',
-        PaymentFailureReason.unknown,
+        terminalLaunched
+            ? PaymentFailureReason.unknown
+            : PaymentFailureReason.terminalNotLaunched,
         cause: e,
         stackTrace: st,
       );

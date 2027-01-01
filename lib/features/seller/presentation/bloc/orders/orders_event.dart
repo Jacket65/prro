@@ -4,6 +4,13 @@ sealed class OrdersEvent {
   const OrdersEvent();
 }
 
+/// Startup recovery: restore/release definite no-order attempts before cart
+/// edits/payment are allowed.
+@Freezed(toJson: false)
+class OrdersStarted extends OrdersEvent with _$OrdersStarted {
+  const OrdersStarted();
+}
+
 @Freezed(toJson: false)
 class AddProduct extends OrdersEvent with _$AddProduct {
   const AddProduct(this.product);
@@ -31,19 +38,20 @@ class ClearProducts extends OrdersEvent with _$ClearProducts {
 }
 
 /// Triggered by the payment dialog once the cashier confirms.
-/// [idempotencyKey] is generated when the dialog opens (NOT on each click),
-/// so accidental double taps replay the same key and get the same receipt.
+///
+/// [attemptId] names the persisted attempt (which owns the idempotency key,
+/// method and cart snapshot) — the dialog never mints a key per click.
 @Freezed(toJson: false)
 class PayOrder extends OrdersEvent with _$PayOrder {
   const PayOrder({
+    required this.attemptId,
     required this.method,
     required this.tenderedKopecks,
-    required this.idempotencyKey,
   });
 
+  final String attemptId;
   final PaymentMethod method;
   final int tenderedKopecks;
-  final String idempotencyKey;
 }
 
 /// Dismisses the success / error state and returns the bloc to the live cart.

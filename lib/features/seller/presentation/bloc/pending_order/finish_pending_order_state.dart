@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:prro/core/domain/order.dart';
 
 part 'finish_pending_order_state.freezed.dart';
 
@@ -28,13 +29,17 @@ class PendingOrderResolving extends PendingOrderState
 @Freezed(toJson: false)
 class PendingOrderReady extends PendingOrderState with _$PendingOrderReady {
   const PendingOrderReady({
+    required this.attemptId,
     required this.orderId,
+    required this.method,
     required this.createdAt,
     this.totalKopecks,
     this.message,
   });
 
+  final String attemptId;
   final String orderId;
+  final PaymentMethod method;
   final DateTime createdAt;
   final int? totalKopecks;
   final String? message;

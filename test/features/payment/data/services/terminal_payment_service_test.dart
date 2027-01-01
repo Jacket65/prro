@@ -131,34 +131,36 @@ void main() {
       verify(() => mockRepository.verifyPayment('txn_12345')).called(1);
     });
 
-    test('startPayment propagates TerminalPaymentEndpointUnavailableException '
-        'unchanged — an absent route is not rewritten as an unexpected error',
-        () async {
-      const request = CreatePaymentRequest(
-        amount: 15000,
-        currency: 'UAH',
-        description: 'Test payment',
-        orderId: 'test_order',
-      );
+    test(
+      'startPayment propagates TerminalPaymentEndpointUnavailableException '
+      'unchanged — an absent route is not rewritten as an unexpected error',
+      () async {
+        const request = CreatePaymentRequest(
+          amount: 15000,
+          currency: 'UAH',
+          description: 'Test payment',
+          orderId: 'test_order',
+        );
 
-      when(
-        () => mockRepository.createPaymentToken(request),
-      ).thenThrow(const TerminalPaymentEndpointUnavailableException());
-      when(
-        () => mockDeepLinkService.onDeepLink,
-      ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.createPaymentToken(request),
+        ).thenThrow(const TerminalPaymentEndpointUnavailableException());
+        when(
+          () => mockDeepLinkService.onDeepLink,
+        ).thenAnswer((_) => const Stream.empty());
 
-      await expectLater(
-        () => service.startPayment(request),
-        throwsA(
-          isA<TerminalPaymentEndpointUnavailableException>().having(
-            (e) => e.reason,
-            'reason',
-            PaymentFailureReason.terminalEndpointUnavailable,
+        await expectLater(
+          () => service.startPayment(request),
+          throwsA(
+            isA<TerminalPaymentEndpointUnavailableException>().having(
+              (e) => e.reason,
+              'reason',
+              PaymentFailureReason.terminalEndpointUnavailable,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
 
     test('startPayment throws TerminalLaunchFailedException '
         'when terminal launch fails', () async {
@@ -1127,7 +1129,13 @@ void main() {
 
           await expectLater(
             () => service.startPayment(req()),
-            throwsA(isA<PaymentOperationException>()),
+            throwsA(
+              isA<PaymentOperationException>().having(
+                (e) => e.reason,
+                'reason',
+                PaymentFailureReason.terminalNotLaunched,
+              ),
+            ),
           ).timeout(const Duration(seconds: 2));
         },
       );

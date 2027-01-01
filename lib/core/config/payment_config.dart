@@ -3,8 +3,24 @@ import 'package:talker/talker.dart';
 
 @lazySingleton
 class PaymentConfig {
-  PaymentConfig(this.talker);
+  PaymentConfig(this.talker, {@ignoreParam bool? terminalPaymentsEnabled})
+    : terminalPaymentsEnabled =
+          terminalPaymentsEnabled ?? defaultTerminalPaymentsEnabled;
+
   final Talker talker;
+
+  /// Card/terminal payments stay disabled until the Phase 3 money-safety work
+  /// ships. The flag is compile-time configurable but defaults to off.
+  static const bool defaultTerminalPaymentsEnabled = bool.fromEnvironment(
+    'TERMINAL_PAYMENTS_ENABLED',
+  );
+
+  /// Whether the card/terminal payment option may be used in this build.
+  final bool terminalPaymentsEnabled;
+
+  /// Cashier-facing reason shown when the terminal option is disabled.
+  static const String terminalUnavailableMessage =
+      'Оплата терміналом тимчасово недоступна.';
 
   /// Deep link callback scheme (e.g., 'prro').
   static const String callbackScheme = 'prro';

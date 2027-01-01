@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:prro/core/domain/order.dart';
 import 'package:prro/core/utils/money.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/finish_pending_order_state.dart';
 import 'package:prro/features/seller/presentation/bloc/pending_order/pending_order_cubit.dart';
@@ -56,6 +57,7 @@ class PendingOrderBanner extends StatelessWidget {
             :final orderId,
             :final totalKopecks,
             :final message,
+            :final method,
           ) =>
             _banner(
               theme,
@@ -64,11 +66,18 @@ class PendingOrderBanner extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.credit_card, size: 16),
+                      Icon(
+                        method == PaymentMethod.terminal
+                            ? Icons.credit_card
+                            : Icons.receipt_long,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Незавершена оплата карткою №$orderId',
+                          method == PaymentMethod.terminal
+                              ? 'Незавершена оплата карткою №$orderId'
+                              : 'Незавершена оплата №$orderId',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -81,6 +90,11 @@ class PendingOrderBanner extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  Text(
+                    'Товари цього замовлення заблоковано до завершення оплати.',
+                    style: theme.textTheme.bodySmall,
+                  ),
                   if (message != null) ...[
                     const SizedBox(height: 4),
                     Text(message, style: theme.textTheme.bodySmall),

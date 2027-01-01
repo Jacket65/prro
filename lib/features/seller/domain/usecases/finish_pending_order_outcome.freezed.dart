@@ -371,20 +371,20 @@ $PendingOrderUnfinishedCopyWith<PendingOrderUnfinished> get copyWith => _$Pendin
 @override
 bool operator ==(Object other) {
   final _this = this as PendingOrderUnfinished;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingOrderUnfinished&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.idempotencyKey, _this.idempotencyKey) || other.idempotencyKey == _this.idempotencyKey)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.totalKopecks, _this.totalKopecks) || other.totalKopecks == _this.totalKopecks));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingOrderUnfinished&&(identical(other.attemptId, _this.attemptId) || other.attemptId == _this.attemptId)&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.idempotencyKey, _this.idempotencyKey) || other.idempotencyKey == _this.idempotencyKey)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.totalKopecks, _this.totalKopecks) || other.totalKopecks == _this.totalKopecks));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PendingOrderUnfinished;
-  return Object.hash(runtimeType,_this.orderId,_this.idempotencyKey,_this.createdAt,_this.totalKopecks);
+  return Object.hash(runtimeType,_this.attemptId,_this.orderId,_this.idempotencyKey,_this.method,_this.createdAt,_this.totalKopecks);
 }
 
 @override
 String toString() {
   final _this = this as PendingOrderUnfinished;
-  return 'PendingOrderUnfinished(orderId: ${_this.orderId}, idempotencyKey: ${_this.idempotencyKey}, createdAt: ${_this.createdAt}, totalKopecks: ${_this.totalKopecks})';
+  return 'PendingOrderUnfinished(attemptId: ${_this.attemptId}, orderId: ${_this.orderId}, idempotencyKey: ${_this.idempotencyKey}, method: ${_this.method}, createdAt: ${_this.createdAt}, totalKopecks: ${_this.totalKopecks})';
 }
 
 
@@ -395,7 +395,7 @@ abstract mixin class $PendingOrderUnfinishedCopyWith<$Res>  {
   factory $PendingOrderUnfinishedCopyWith(PendingOrderUnfinished value, $Res Function(PendingOrderUnfinished) _then) = _$PendingOrderUnfinishedCopyWithImpl;
 @useResult
 $Res call({
- String orderId, String idempotencyKey, DateTime createdAt, int? totalKopecks
+ String attemptId, String orderId, String idempotencyKey, PaymentMethod method, DateTime createdAt, int? totalKopecks
 });
 
 
@@ -412,11 +412,13 @@ class _$PendingOrderUnfinishedCopyWithImpl<$Res>
 
 /// Create a copy of PendingOrderUnfinished
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? orderId = null,Object? idempotencyKey = null,Object? createdAt = null,Object? totalKopecks = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attemptId = null,Object? orderId = null,Object? idempotencyKey = null,Object? method = null,Object? createdAt = null,Object? totalKopecks = freezed,}) {
   return _then(PendingOrderUnfinished(
-orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
+attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
+as String,orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
 as String,idempotencyKey: null == idempotencyKey ? _self.idempotencyKey : idempotencyKey // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+as PaymentMethod,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,totalKopecks: freezed == totalKopecks ? _self.totalKopecks : totalKopecks // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -807,6 +809,196 @@ as String,
 
 /// Adds pattern-matching-related methods to [PendingOrderShiftClosed].
 extension PendingOrderShiftClosedPatterns on PendingOrderShiftClosed {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+mixin _$PendingOrderReleased {
+
+
+/// Create a copy of PendingOrderReleased
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PendingOrderReleasedCopyWith<PendingOrderReleased> get copyWith => _$PendingOrderReleasedCopyWithImpl<PendingOrderReleased>(this as PendingOrderReleased, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PendingOrderReleased;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingOrderReleased&&(identical(other.message, _this.message) || other.message == _this.message));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PendingOrderReleased;
+  return Object.hash(runtimeType,_this.message);
+}
+
+@override
+String toString() {
+  final _this = this as PendingOrderReleased;
+  return 'PendingOrderReleased(message: ${_this.message})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PendingOrderReleasedCopyWith<$Res>  {
+  factory $PendingOrderReleasedCopyWith(PendingOrderReleased value, $Res Function(PendingOrderReleased) _then) = _$PendingOrderReleasedCopyWithImpl;
+@useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$PendingOrderReleasedCopyWithImpl<$Res>
+    implements $PendingOrderReleasedCopyWith<$Res> {
+  _$PendingOrderReleasedCopyWithImpl(this._self, this._then);
+
+  final PendingOrderReleased _self;
+  final $Res Function(PendingOrderReleased) _then;
+
+/// Create a copy of PendingOrderReleased
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,}) {
+  return _then(PendingOrderReleased(
+null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PendingOrderReleased].
+extension PendingOrderReleasedPatterns on PendingOrderReleased {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

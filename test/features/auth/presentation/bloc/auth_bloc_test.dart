@@ -8,7 +8,7 @@ import 'package:prro/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_event.dart';
 import 'package:prro/features/auth/presentation/bloc/auth_state.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
-import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
+import 'package:prro/features/seller/domain/repositories/payment_attempt_store_i.dart';
 import 'package:talker/talker.dart';
 
 class MockAuthRepository extends Mock implements AuthRepositoryI {}
@@ -17,28 +17,28 @@ class MockTokenStorage extends Mock implements TokenStorageI {}
 
 class MockOrdersRepository extends Mock implements OrdersRepositoryI {}
 
-class MockPendingOrderStore extends Mock implements PendingOrderStoreI {}
+class MockPaymentAttemptStore extends Mock implements PaymentAttemptStoreI {}
 
 void main() {
   late AuthBloc authBloc;
   late MockAuthRepository repository;
   late MockTokenStorage tokenStorage;
   late MockOrdersRepository ordersRepository;
-  late MockPendingOrderStore pendingOrderStore;
+  late MockPaymentAttemptStore paymentAttemptStore;
 
   setUp(() {
     repository = MockAuthRepository();
     tokenStorage = MockTokenStorage();
     ordersRepository = MockOrdersRepository();
-    pendingOrderStore = MockPendingOrderStore();
+    paymentAttemptStore = MockPaymentAttemptStore();
     when(() => tokenStorage.getAccessToken()).thenAnswer((_) async => null);
     when(() => ordersRepository.resetForNewSession()).thenReturn(null);
-    when(() => pendingOrderStore.clear()).thenAnswer((_) async {});
+    when(() => paymentAttemptStore.clear()).thenAnswer((_) async {});
     authBloc = AuthBloc(
       authRepository: repository,
       tokenStorage: tokenStorage,
       ordersRepository: ordersRepository,
-      pendingOrderStore: pendingOrderStore,
+      paymentAttemptStore: paymentAttemptStore,
       talker: Talker(settings: TalkerSettings(useConsoleLogs: false)),
     );
   });
@@ -785,7 +785,7 @@ void main() {
       ),
       verify: (_) {
         verify(() => ordersRepository.resetForNewSession()).called(1);
-        verifyNever(() => pendingOrderStore.clear());
+        verifyNever(() => paymentAttemptStore.clear());
       },
     );
 
@@ -803,7 +803,7 @@ void main() {
       act: (bloc) => bloc.add(
         const AuthLoginRequested(username: 'test', password: 'wrong'),
       ),
-      verify: (_) => verifyNever(() => pendingOrderStore.clear()),
+      verify: (_) => verifyNever(() => paymentAttemptStore.clear()),
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -825,7 +825,7 @@ void main() {
       act: (bloc) => bloc.add(
         const AuthAdminLoginRequested(username: 'admin', password: '1234'),
       ),
-      verify: (_) => verifyNever(() => pendingOrderStore.clear()),
+      verify: (_) => verifyNever(() => paymentAttemptStore.clear()),
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -838,7 +838,7 @@ void main() {
         user: AuthUser(username: 'test', role: UserRole.cashier),
       ),
       act: (bloc) => bloc.add(const AuthSessionExpired()),
-      verify: (_) => verify(() => pendingOrderStore.clear()).called(1),
+      verify: (_) => verify(() => paymentAttemptStore.clear()).called(1),
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -851,7 +851,7 @@ void main() {
         user: AuthUser(username: 'test', role: UserRole.cashier),
       ),
       act: (bloc) => bloc.add(const AuthLogoutRequested()),
-      verify: (_) => verify(() => pendingOrderStore.clear()).called(1),
+      verify: (_) => verify(() => paymentAttemptStore.clear()).called(1),
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -864,7 +864,7 @@ void main() {
         return authBloc;
       },
       act: (bloc) => bloc.add(const AuthStarted()),
-      verify: (_) => verifyNever(() => pendingOrderStore.clear()),
+      verify: (_) => verifyNever(() => paymentAttemptStore.clear()),
     );
   });
 }

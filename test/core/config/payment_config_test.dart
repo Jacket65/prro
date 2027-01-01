@@ -112,4 +112,27 @@ void main() {
       expect(redacted, contains('amount=1500'));
     });
   });
+
+  group('terminal release flag', () {
+    test('defaults to disabled', () {
+      expect(PaymentConfig.defaultTerminalPaymentsEnabled, isFalse);
+      expect(config.terminalPaymentsEnabled, isFalse);
+    });
+
+    test('can be explicitly enabled for tests/Phase 3', () {
+      final enabled = PaymentConfig(
+        Talker(settings: TalkerSettings(useConsoleLogs: false)),
+        terminalPaymentsEnabled: true,
+      );
+      expect(enabled.terminalPaymentsEnabled, isTrue);
+    });
+
+    test('provides a Ukrainian temporarily-unavailable message', () {
+      expect(PaymentConfig.terminalUnavailableMessage, isNotEmpty);
+      expect(
+        PaymentConfig.terminalUnavailableMessage,
+        contains('тимчасово недоступна'),
+      );
+    });
+  });
 }

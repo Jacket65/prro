@@ -16,7 +16,7 @@ import 'package:prro/features/device_security/presentation/cubit/device_security
 import 'package:prro/features/device_security/presentation/cubit/device_security_state.dart';
 import 'package:prro/features/device_security/presentation/widgets/device_security_gate.dart';
 import 'package:prro/features/seller/domain/repositories/orders_repository_i.dart';
-import 'package:prro/features/seller/domain/repositories/pending_order_store_i.dart';
+import 'package:prro/features/seller/domain/repositories/payment_attempt_store_i.dart';
 import 'package:prro/features/shift/domain/repositories/shift_repository_i.dart';
 import 'package:prro/features/shift/presentation/cubit/shift_cubit.dart';
 import 'package:talker/talker.dart';
@@ -28,7 +28,7 @@ class MyApp extends StatefulWidget {
     required this.authRepository,
     required this.tokenStorage,
     required this.ordersRepository,
-    required this.pendingOrderStore,
+    required this.paymentAttemptStore,
     required this.shiftRepository,
     required this.apiClient,
     required this.deviceSecurityProbe,
@@ -41,7 +41,7 @@ class MyApp extends StatefulWidget {
   final AuthRepositoryI authRepository;
   final TokenStorageI tokenStorage;
   final OrdersRepositoryI ordersRepository;
-  final PendingOrderStoreI pendingOrderStore;
+  final PaymentAttemptStoreI paymentAttemptStore;
   final ShiftRepositoryI shiftRepository;
   final ApiClientI apiClient;
   final DeviceSecurityProbeI deviceSecurityProbe;
@@ -88,7 +88,7 @@ class _MyAppState extends State<MyApp> {
             authRepository: widget.authRepository,
             tokenStorage: widget.tokenStorage,
             ordersRepository: widget.ordersRepository,
-            pendingOrderStore: widget.pendingOrderStore,
+            paymentAttemptStore: widget.paymentAttemptStore,
             talker: widget.talker,
           );
           widget.router.adminGuard.authBloc = bloc;
